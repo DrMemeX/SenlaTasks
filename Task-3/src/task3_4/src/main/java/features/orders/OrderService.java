@@ -1,14 +1,14 @@
 package features.orders;
 
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import common.status.BookStatus;
 import common.status.OrderStatus;
 import cvs.applier.OrderCsvDtoApplier;
 import cvs.exporter.OrderCsvExporter;
 import cvs.importer.OrderCsvImporter;
-import dao.db.TransactionManager;
+import dao.jpa.JpaTransactionManager;
+import di.annotation.Component;
+import di.annotation.Inject;
+import di.annotation.Singleton;
 import exceptions.domain.DomainException;
 import exceptions.domain.InvalidOrderStateException;
 import exceptions.domain.OrderNotFoundException;
@@ -17,8 +17,8 @@ import features.books.BookService;
 import features.customers.Customer;
 import features.customers.CustomerService;
 import features.requests.RequestService;
+import jakarta.persistence.EntityManager;
 
-import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +27,7 @@ import java.util.List;
 @Singleton
 public class OrderService {
     @Inject
-    private TransactionManager tm;
+    private JpaTransactionManager tm;
 
     @Inject
     private OrderRepository repo;
@@ -67,11 +67,11 @@ public class OrderService {
     }
 
     public Order createOrder(List<Book> books, Customer customer) {
-        return tm.inTransaction(c -> createOrder(c, books, customer));
+        return tm.inTransaction(em -> createOrder(em, books, customer));
     }
 
-    private Order createOrder(Connection c, List<Book> books, Customer customer) {
-        if (c == null) throw new DomainException("Невозможно создать заказ: connection=null");
+    private Order createOrder(EntityManager em, List<Book> books, Customer customer) {
+        if (em == null) throw new DomainException("Невозможно создать заказ: entityManager=null");
 
         if (customer == null) {
             throw new DomainException("Невозможно создать заказ: покупатель не указан.");
@@ -93,25 +93,26 @@ public class OrderService {
                 .sum();
         order.setTotalPrice(totalPrice);
 
-        repo.addOrder(c, order);
+        repo.addOrder(em, order);
 
-        for (Book book : books) {
-            if (book.getStatus() == BookStatus.MISSING) {
-                requestService.createOrAppendRequest(c, book, order);
+            for (Book book : books) {
+                if (book.getStatus() == BookStatus.MISSING) {
+                    requestService.createOrAppendRequest(em, book, order);
+                }
             }
-        }
+
         return order;
     }
 
     public void updateOrder(Order incoming) {
-        tm.inTransactionVoid(c -> updateOrder(c, incoming));
+        tm.inTransactionVoid(em -> updateOrder(em, incoming));
     }
 
-    private void updateOrder(Connection c, Order incoming) {
-        if (c == null) throw new DomainException("Невозможно обновить заказ: connection=null");
+    private void updateOrder(EntityManager em, Order incoming) {
+        if (em == null) throw new DomainException("Невозможно обновить заказ: entityManager=null");
         if (incoming == null) throw new DomainException("Невозможно обновить заказ: данные не указаны.");
 
-        Order existing = repo.findOrderById(incoming.getId());
+        Order existing = repo.findOrderById(em, incoming.getId());
         if (existing == null) throw new OrderNotFoundException(incoming.getId());
 
         existing.setOrderedBooks(new ArrayList<>(incoming.getOrderedBooks()));
@@ -120,39 +121,39 @@ public class OrderService {
         existing.setCompletionDate(incoming.getCompletionDate());
         existing.setTotalPrice(incoming.getTotalPrice());
 
-        repo.updateOrder(c, existing);
+        repo.updateOrder(em, existing);
     }
 
     public void attachCustomer(long orderId, Customer customer) {
-        tm.inTransactionVoid(c -> attachCustomer(c, orderId, customer));
+        tm.inTransactionVoid(em -> attachCustomer(em, orderId, customer));
     }
 
-    private void attachCustomer(Connection c, long orderId, Customer customer) {
-        if (c == null) throw new DomainException("Невозможно привязать клиента: connection=null");
+    private void attachCustomer(EntityManager em, long orderId, Customer customer) {
+        if (em == null) throw new DomainException("Невозможно привязать клиента: entityManager=null");
 
-        Order order = repo.findOrderById(orderId);
+        Order order = repo.findOrderById(em, orderId);
         if (order == null) throw new OrderNotFoundException(orderId);
         if (customer == null) throw new DomainException("Невозможно привязать к заказу пустого клиента.");
 
         order.setCustomer(customer);
-        repo.updateOrder(c, order);
+        repo.updateOrder(em, order);
     }
 
     public void deleteOrder(long id) {
-        tm.inTransactionVoid(c -> {
-            boolean removed = repo.deleteOrderById(c, id);
+        tm.inTransactionVoid(em -> {
+            boolean removed = repo.deleteOrderById(em, id);
             if (!removed) throw new OrderNotFoundException(id);
         });
     }
 
     public void completeOrder(long id) {
-        tm.inTransactionVoid(c -> completeOrder(c, id));
+        tm.inTransactionVoid(em -> completeOrder(em, id));
     }
 
-    private void completeOrder(Connection c, long id) {
-        if (c == null) throw new DomainException("Невозможно завершить заказ: connection=null");
+    private void completeOrder(EntityManager em, long id) {
+        if (em == null) throw new DomainException("Невозможно завершить заказ: entityManager=null");
 
-        Order order = repo.findOrderById(id);
+        Order order = repo.findOrderById(em, id);
         if (order == null) throw new OrderNotFoundException(id);
 
         if (order.getStatus() == OrderStatus.COMPLETED) {
@@ -180,17 +181,17 @@ public class OrderService {
         order.setStatus(OrderStatus.COMPLETED);
         order.setCompletionDate(LocalDate.now());
 
-        repo.updateOrder(c, order);
+        repo.updateOrder(em, order);
     }
 
     public void cancelOrder(long id) {
-        tm.inTransactionVoid(c -> cancelOrder(c, id));
+        tm.inTransactionVoid(em -> cancelOrder(em, id));
     }
 
-    private void cancelOrder(Connection c, long id) {
-        if (c == null) throw new DomainException("Невозможно отменить заказ: connection=null");
+    private void cancelOrder(EntityManager em, long id) {
+        if (em == null) throw new DomainException("Невозможно отменить заказ: entityManager=null");
 
-        Order order = repo.findOrderById(id);
+        Order order = repo.findOrderById(em, id);
         if (order == null) throw new OrderNotFoundException(id);
 
         if (order.getStatus() == OrderStatus.COMPLETED) {
@@ -201,7 +202,7 @@ public class OrderService {
         }
 
         order.setStatus(OrderStatus.CANCELLED);
-        repo.updateOrder(c, order);
+        repo.updateOrder(em, order);
     }
 
     public void importOrdersFromCsv(String filePath,

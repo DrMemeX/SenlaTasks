@@ -1,12 +1,12 @@
 package features.requests;
 
+import dao.jpa.impl.RequestJpaDao;
 import di.annotation.Component;
 import di.annotation.Inject;
 import di.annotation.Singleton;
-import dao.jdbc.RequestJdbcDao;
 import features.books.Book;
+import jakarta.persistence.EntityManager;
 
-import java.sql.Connection;
 import java.util.List;
 
 @Component
@@ -14,20 +14,22 @@ import java.util.List;
 public class RequestRepository {
 
     @Inject
-    private RequestJdbcDao dao;
+    private RequestJpaDao dao;
 
     public void addRequest(Request request) {
         dao.create(request);
     }
-    public void addRequest(Connection c, Request request) {
-        dao.create(c, request);
+
+    public void addRequest(EntityManager em, Request request) {
+        dao.create(em, request);
     }
 
     public Request findRequestById(long id) {
         return dao.findById(id).orElse(null);
     }
-    public Request findRequestById(Connection c, long id) {
-        return dao.findById(c, id).orElse(null);
+
+    public Request findRequestById(EntityManager em, long id) {
+        return dao.findById(em, id).orElse(null);
     }
 
     public Request findRequestByBook(Book book) {
@@ -35,9 +37,10 @@ public class RequestRepository {
         if (book.getId() == 0) return null;
         return dao.findByBookId(book.getId()).orElse(null);
     }
-    public Request findRequestByBook(Connection c, Book book) {
+
+    public Request findRequestByBook(EntityManager em, Book book) {
         if (book == null || book.getId() == 0) return null;
-        return dao.findByBookId(c, book.getId()).orElse(null);
+        return dao.findByBookId(em, book.getId()).orElse(null);
     }
 
     public List<Request> findAllRequests() {
@@ -47,15 +50,17 @@ public class RequestRepository {
     public void updateRequest(Request request) {
         dao.update(request);
     }
-    public void updateRequest(Connection c, Request request) {
-        dao.update(c, request);
+
+    public void updateRequest(EntityManager em, Request request) {
+        dao.update(em, request);
     }
 
     public boolean deleteRequestById(long id) {
         return dao.deleteById(id);
     }
-    public boolean deleteRequestById(Connection c, long id) {
-        return dao.deleteById(c, id);
+
+    public boolean deleteRequestById(EntityManager em, long id) {
+        return dao.deleteById(em, id);
     }
 
     public void restoreState(List<Request> requestState) {

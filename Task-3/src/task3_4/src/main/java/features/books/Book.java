@@ -1,21 +1,50 @@
 package features.books;
 
 import common.status.BookStatus;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 import java.io.Serializable;
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "books")
 public class Book implements Serializable {
     private static final long serialVersionUID = 1L;
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
+
+    @Column(nullable = false, length = 255)
     private String title;
+
+    @Column(nullable = false, length = 255)
     private String author;
+
+    @Column(nullable = false)
     private double price;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
     private BookStatus status;
+
+    @Column(name = "release_date")
     private LocalDate releaseDate;
+
+    @Column(name = "added_date")
     private LocalDate addedDate;
+
+    @Column(columnDefinition = "text")
     private String description;
+
+    protected Book() { }
 
     public Book(String title,
                 String author,

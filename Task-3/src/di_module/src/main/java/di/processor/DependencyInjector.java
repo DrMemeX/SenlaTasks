@@ -48,44 +48,55 @@ public class DependencyInjector {
     public void injectDependencies(Object target) {
         Class<?> clazz = target.getClass();
 
-        for (Field field : clazz.getDeclaredFields()) {
-            if (!field.isAnnotationPresent(Inject.class)) {
-                continue;
-            }
+        while (clazz != null && clazz != Object.class) {
 
-            Class<?> dependencyType = field.getType();
-            Object dependency;
+            for (Field field : clazz.getDeclaredFields()) {
+                if (!field.isAnnotationPresent(Inject.class)) {
+                    continue;
+                }
 
-            if (dependencyType.isAnnotationPresent(Singleton.class)) {
+                Class<?> dependencyType = field.getType();
+                Object dependency;
 
-                if (singletonCache.containsKey(dependencyType)) {
-                    dependency = singletonCache.get(dependencyType);
+                if (!dependencyType.isAnnotationPresent(Component.class)) {
+                    throw new RuntimeException("Зависимость " + dependencyType.getName() + " не помечена @Component");
+                }
+
+                if (dependencyType.isAnnotationPresent(Singleton.class)) {
+                    if (singletonCache.containsKey(dependencyType)) {
+                        dependency = singletonCache.get(dependencyType);
+                    } else {
+                        dependency = create(dependencyType);
+                        singletonCache.put(dependencyType, dependency);
+                    }
                 } else {
                     dependency = create(dependencyType);
-                    singletonCache.put(dependencyType, dependency);
                 }
-            } else {
-                dependency = create(dependencyType);
+
+                try {
+                    field.setAccessible(true);
+                    field.set(target, dependency);
+                } catch (Exception e) {
+                    throw new RuntimeException(
+                            "Ошибка внедрения зависимости в поле " + field.getName() +
+                                    " класса " + clazz.getName(), e
+                    );
+                }
             }
 
-            try {
-                field.setAccessible(true);
-                field.set(target, dependency);
-            } catch (Exception e) {
-                throw new RuntimeException(
-                        "Ошибка внедрения зависимости в поле " + field.getName() +
-                                " класса " + clazz.getName(), e
-                );
-            }
+            clazz = clazz.getSuperclass();
         }
     }
 
     private void invokeInitMethods(Object instance) {
         Class<?> clazz = instance.getClass();
 
-        for (Method method : clazz.getDeclaredMethods()) {
+        while (clazz != null && clazz != Object.class) {
+            for (Method method : clazz.getDeclaredMethods()) {
+                if (!method.isAnnotationPresent(Init.class)) {
+                    continue;
+                }
 
-            if (method.isAnnotationPresent(Init.class)) {
                 method.setAccessible(true);
 
                 try {
@@ -97,6 +108,8 @@ public class DependencyInjector {
                     );
                 }
             }
+
+            clazz = clazz.getSuperclass();
         }
     }
 }

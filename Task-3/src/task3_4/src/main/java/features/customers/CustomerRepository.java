@@ -1,9 +1,9 @@
 package features.customers;
 
+import dao.jpa.impl.CustomerJpaDao;
 import di.annotation.Component;
 import di.annotation.Inject;
 import di.annotation.Singleton;
-import dao.jdbc.CustomerJdbcDao;
 
 import java.util.List;
 
@@ -12,7 +12,7 @@ import java.util.List;
 public class CustomerRepository {
 
     @Inject
-    private CustomerJdbcDao dao;
+    private CustomerJpaDao dao;
 
     public List<Customer> findAllCustomers() {
         return dao.findAll();

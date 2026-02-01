@@ -1,29 +1,29 @@
 package main;
 
-import dao.db.DataSource;
 import exceptions.dao.DbConnectionException;
-
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
 
 public class DbPing {
 
     private static final String SQL = "SELECT COUNT(*) FROM books";
 
     public static void main(String[] args) {
-        try (PreparedStatement ps = DataSource.getInstance()
-                .getConnection()
-                .prepareStatement(SQL);
-             ResultSet rs = ps.executeQuery()) {
+        EntityManagerFactory emf = null;
+        EntityManager em = null;
 
-            rs.next();
-            System.out.println("Количество книг (books): " + rs.getInt(1));
-        } catch (DbConnectionException e) {
-            System.out.println("Ошибка подключения к БД: " + e.getMessage());
-            e.printStackTrace();
+        try {
+            emf = Persistence.createEntityManagerFactory("bookstorePU");
+            em = emf.createEntityManager();
+
+            Number count = (Number) em.createNativeQuery(SQL).getSingleResult();
+            System.out.println("Количество книг (books): " + count.longValue());
         } catch (Exception e) {
-            System.out.println("Ошибка при выполнении SQL: " + e.getMessage());
-            e.printStackTrace();
+            throw new DbConnectionException("Ошибка подключения/инициализации JPA: " + e.getMessage(), e);
+        } finally {
+            if (em != null) em.close();
+            if (emf != null) emf.close();
         }
     }
 }

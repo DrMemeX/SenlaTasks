@@ -1,11 +1,11 @@
 package features.orders;
 
+import dao.jpa.impl.OrderJpaDao;
 import di.annotation.Component;
 import di.annotation.Inject;
 import di.annotation.Singleton;
-import dao.jdbc.OrderJdbcDao;
+import jakarta.persistence.EntityManager;
 
-import java.sql.Connection;
 import java.util.List;
 
 @Component
@@ -13,7 +13,7 @@ import java.util.List;
 public class OrderRepository {
 
     @Inject
-    private OrderJdbcDao dao;
+    private OrderJpaDao dao;
 
     public List<Order> findAllOrders() {
         return dao.findAll();
@@ -23,25 +23,32 @@ public class OrderRepository {
         return dao.findById(id).orElse(null);
     }
 
+    public Order findOrderById(EntityManager em, long id) {
+        return dao.findById(em, id).orElse(null);
+    }
+
     public void addOrder(Order order) {
         dao.create(order);
     }
-    public void addOrder(Connection c, Order order) {
-        dao.create(c, order);
+
+    public void addOrder(EntityManager em, Order order) {
+        dao.create(em, order);
     }
 
     public void updateOrder(Order order) {
         dao.update(order);
     }
-    public void updateOrder(Connection c, Order order) {
-        dao.update(c, order);
+
+    public void updateOrder(EntityManager em, Order order) {
+        dao.update(em, order);
     }
 
     public boolean deleteOrderById(long id) {
         return dao.deleteById(id);
     }
-    public boolean deleteOrderById(Connection c, long id) {
-        return dao.deleteById(c, id);
+
+    public boolean deleteOrderById(EntityManager em, long id) {
+        return dao.deleteById(em, id);
     }
 
     public void restoreState(List<Order> orderState) {

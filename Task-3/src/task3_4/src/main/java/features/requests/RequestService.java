@@ -1,22 +1,22 @@
 package features.requests;
 
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import common.status.BookStatus;
 import config.BookstoreConfig;
 import cvs.applier.RequestCsvDtoApplier;
 import cvs.exporter.RequestCsvExporter;
 import cvs.importer.RequestCsvImporter;
-import dao.db.TransactionManager;
+import dao.jpa.JpaTransactionManager;
+import di.annotation.Component;
+import di.annotation.Inject;
+import di.annotation.Singleton;
 import exceptions.domain.DomainException;
 import exceptions.domain.RequestNotFoundException;
 import features.books.Book;
 import features.books.BookRepository;
 import features.orders.Order;
 import features.orders.OrderRepository;
+import jakarta.persistence.EntityManager;
 
-import java.sql.Connection;
 import java.util.List;
 
 @Component
@@ -24,7 +24,7 @@ import java.util.List;
 public class RequestService {
 
     @Inject
-    private TransactionManager tm;
+    private JpaTransactionManager tm;
 
     @Inject
     private RequestRepository requestRepo;
@@ -80,67 +80,69 @@ public class RequestService {
             throw new DomainException("Невозможно создать запрос: заказ не указан.");
         }
 
-        return tm.inTransaction(c -> createOrAppendRequest(c, missingBook, waitingOrder));
+        return tm.inTransaction(em -> createOrAppendRequest(em, missingBook, waitingOrder));
     }
 
-    public Request createOrAppendRequest(Connection c, Book missingBook, Order waitingOrder) {
-        if (c == null) throw new DomainException("Невозможно создать запрос: connection=null");
+    public Request createOrAppendRequest(EntityManager em, Book missingBook, Order waitingOrder) {
+        if (em == null) throw new DomainException("Невозможно создать запрос: entityManager=null");
         if (missingBook == null) throw new DomainException("Невозможно создать запрос: книга не указана.");
         if (waitingOrder == null) throw new DomainException("Невозможно создать запрос: заказ не указан.");
+        if (missingBook.getId() == 0) throw new DomainException("Невозможно создать запрос: книга без id.");
+        if (waitingOrder.getId() == 0) throw new DomainException("Невозможно создать запрос: заказ без id.");
 
-        Request existing = requestRepo.findRequestByBook(c, missingBook);
+        Request existing = requestRepo.findRequestByBook(em, missingBook);
         if (existing != null) {
             existing.addWaitingOrder(waitingOrder);
-            requestRepo.updateRequest(c, existing);
+            requestRepo.updateRequest(em, existing);
             return existing;
         }
 
         Request request = new Request(missingBook);
         request.addWaitingOrder(waitingOrder);
 
-        requestRepo.addRequest(c, request);
+        requestRepo.addRequest(em, request);
         return request;
     }
 
     public void updateRequest(Request incoming) {
         if (incoming == null) throw new DomainException("Невозможно обновить запрос: данные не указаны.");
-
-        tm.inTransactionVoid(c -> updateRequest(c, incoming));
+        tm.inTransactionVoid(em -> updateRequest(em, incoming));
     }
 
-    public void updateRequest(Connection c, Request incoming) {
-        if (c == null) throw new DomainException("Невозможно обновить запрос: connection=null");
+    public void updateRequest(EntityManager em, Request incoming) {
+        if (em == null) throw new DomainException("Невозможно обновить запрос: entityManager=null");
         if (incoming == null) throw new DomainException("Невозможно обновить запрос: данные не указаны.");
 
-        Request existing = requestRepo.findRequestById(c, incoming.getId());
+        Request existing = requestRepo.findRequestById(em, incoming.getId());
         if (existing == null) throw new RequestNotFoundException(incoming.getId());
 
         existing.setBook(incoming.getBook());
         existing.setResolved(incoming.isResolved());
 
         existing.getWaitingOrders().clear();
-        existing.getWaitingOrders().addAll(incoming.getWaitingOrders());
+        if (incoming.getWaitingOrders() != null) {
+            existing.getWaitingOrders().addAll(incoming.getWaitingOrders());
+        }
 
-        requestRepo.updateRequest(c, existing);
+        requestRepo.updateRequest(em, existing);
     }
 
     public void completeRequest(long id) {
-        tm.inTransactionVoid(c -> completeRequest(c, id));
+        tm.inTransactionVoid(em -> completeRequest(em, id));
     }
 
-    public void completeRequest(Connection c, long id) {
-        if (c == null) throw new DomainException("Невозможно завершить запрос: connection=null");
+    public void completeRequest(EntityManager em, long id) {
+        if (em == null) throw new DomainException("Невозможно завершить запрос: entityManager=null");
 
-        Request r = requestRepo.findRequestById(c, id);
+        Request r = requestRepo.findRequestById(em, id);
         if (r == null) throw new RequestNotFoundException(id);
         if (r.isResolved()) {
             throw new DomainException("Запрос ID=" + id + " уже помечен как выполненный.");
         }
 
         r.setResolved(true);
-        requestRepo.updateRequest(c, r);
+        requestRepo.updateRequest(em, r);
     }
-
 
     public void fulfillRequest(Book arrivedBook) {
         if (arrivedBook == null) throw new DomainException("Невозможно выполнить запрос: книга не указана.");
@@ -151,14 +153,15 @@ public class RequestService {
             );
         }
 
-        tm.inTransactionVoid(c -> fulfillRequest(c, arrivedBook));
+        tm.inTransactionVoid(em -> fulfillRequest(em, arrivedBook));
     }
 
-    public void fulfillRequest(Connection c, Book arrivedBook) {
-        if (c == null) throw new DomainException("Невозможно выполнить запрос: connection=null");
+    public void fulfillRequest(EntityManager em, Book arrivedBook) {
+        if (em == null) throw new DomainException("Невозможно выполнить запрос: entityManager=null");
         if (arrivedBook == null) throw new DomainException("Невозможно выполнить запрос: книга не указана.");
+        if (arrivedBook.getId() == 0) throw new DomainException("Невозможно выполнить запрос: книга без id.");
 
-        Request request = requestRepo.findRequestByBook(c, arrivedBook);
+        Request request = requestRepo.findRequestByBook(em, arrivedBook);
         if (request == null) {
             throw new DomainException("Для книги ID=" + arrivedBook.getId() + " нет активного запроса.");
         }
@@ -168,20 +171,18 @@ public class RequestService {
         }
 
         request.resolve();
-        requestRepo.updateRequest(c, request);
+        requestRepo.updateRequest(em, request);
 
         arrivedBook.setStatus(BookStatus.AVAILABLE);
-        bookRepo.updateBook(c, arrivedBook);
+        bookRepo.updateBook(em, arrivedBook);
     }
 
-
     public void deleteRequest(long id) {
-        tm.inTransactionVoid(c -> {
-            boolean removed = requestRepo.deleteRequestById(c, id);
+        tm.inTransactionVoid(em -> {
+            boolean removed = requestRepo.deleteRequestById(em, id);
             if (!removed) throw new RequestNotFoundException(id);
         });
     }
-
 
     public void importRequestsFromCsv(String filePath,
                                       RequestCsvImporter importer,

@@ -1,15 +1,37 @@
 package features.customers;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.io.Serializable;
 
+@Entity
+@Table(name = "customers")
 public class Customer implements Serializable {
     private static final long serialVersionUID = 12L;
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
+
+    @Column(nullable = false, length = 255)
     private String name;
+
+    @Column(length = 50)
     private String phone;
+
+    @Column(length = 255)
     private String email;
+
+    @Column(length = 255)
     private String address;
+
+    protected Customer() {
+    }
 
     public Customer(String name,
                     String phone,
