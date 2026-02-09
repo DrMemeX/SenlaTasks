@@ -1,18 +1,18 @@
 package features.customers;
 
 import dao.jpa.impl.CustomerJpaDao;
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
+import org.springframework.stereotype.Repository;
+
 
 import java.util.List;
 
-@Component
-@Singleton
+@Repository
 public class CustomerRepository {
 
-    @Inject
-    private CustomerJpaDao dao;
+    private final CustomerJpaDao dao;
+    public CustomerRepository(CustomerJpaDao dao) {
+        this.dao = dao;
+    }
 
     public List<Customer> findAllCustomers() {
         return dao.findAll();
@@ -30,14 +30,14 @@ public class CustomerRepository {
         dao.create(customer);
     }
 
+    public void updateCustomer(Customer customer) {
+        dao.update(customer);
+    }
+
     public boolean deleteCustomerById(long id) {
         return dao.deleteById(id);
     }
 
     public void restoreState(List<Customer> customerState) {
-    }
-
-    public void updateCustomer(Customer customer) {
-        dao.update(customer);
     }
 }

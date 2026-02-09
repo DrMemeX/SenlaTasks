@@ -1,26 +1,23 @@
 package features.reports;
 
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import features.books.Book;
 import features.orders.Order;
 import features.requests.Request;
 import features.requests.RequestService;
+import org.springframework.stereotype.Service;
 import view.util.ConsoleView;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@Component
-@Singleton
+@Service
 public class RequestReportService {
 
-    @Inject
-    private RequestService requestService;
+    private final RequestService requestService;
 
-    public RequestReportService() {
+    public RequestReportService(RequestService requestService) {
+        this.requestService = requestService;
     }
 
     public void showResolvedRequests() {

@@ -1,18 +1,16 @@
 package dao.jpa.impl;
 
-import di.annotation.Component;
-import di.annotation.Singleton;
 import exceptions.dao.DaoException;
 import features.books.Book;
 import features.orders.Order;
 import jakarta.persistence.EntityManager;
+import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-@Component
-@Singleton
+@Repository
 public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
 
     public OrderJpaDao() {
@@ -20,12 +18,14 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
     }
 
     @Override
-    protected Order createInternal(EntityManager em, Order entity) {
+    public Order create(Order entity) {
         if (entity == null) throw new DaoException("Ошибка: order=null");
-        if (entity.getCustomer() == null) throw new DaoException("Ошибка: customer=null (нельзя создать заказ без клиента)");
+        if (entity.getCustomer() == null) {
+            throw new DaoException("Ошибка: customer=null (нельзя создать заказ без клиента)");
+        }
 
         validateBooksHaveId(entity);
-        entity.setCustomer(ensureManagedCustomer(em, entity));
+        entity.setCustomer(ensureManagedCustomer(entity));
 
         List<Book> books = entity.getOrderedBooks();
         if (books == null) books = new ArrayList<>();
@@ -43,7 +43,9 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
     }
 
     @Override
-    protected Optional<Order> findByIdInternal(EntityManager em, Long id) {
+    public Optional<Order> findById(Long id) {
+        if (id == null) throw new DaoException("Ошибка: id=null");
+
         List<Order> list = em.createQuery(
                         "select distinct o from Order o " +
                                 "left join fetch o.orderedBooks " +
@@ -54,8 +56,7 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
                 .setParameter("id", id)
                 .getResultList();
 
-        if (list.isEmpty()) return Optional.empty();
-        return Optional.of(list.get(0));
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
     @Override
@@ -71,20 +72,24 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
     }
 
     @Override
-    protected Order updateInternal(EntityManager em, Order entity) {
+    public Order update(Order entity) {
         if (entity == null) throw new DaoException("Ошибка: order=null");
         if (entity.isNew()) throw new DaoException("Ошибка: нельзя обновить заказ без id");
 
         Order managed = em.find(Order.class, entity.getId());
-        if (managed == null) throw new DaoException("Заказ не найден для обновления, id=" + entity.getId());
+        if (managed == null) {
+            throw new DaoException("Заказ не найден для обновления, id=" + entity.getId());
+        }
 
         managed.setStatus(entity.getStatus());
         managed.setCreationDate(entity.getCreationDate());
         managed.setCompletionDate(entity.getCompletionDate());
         managed.setTotalPrice(entity.getTotalPrice());
 
-        if (entity.getCustomer() == null) throw new DaoException("Ошибка: customer=null (нельзя обновить заказ без клиента)");
-        managed.setCustomer(ensureManagedCustomer(em, entity));
+        if (entity.getCustomer() == null) {
+            throw new DaoException("Ошибка: customer=null (нельзя обновить заказ без клиента)");
+        }
+        managed.setCustomer(ensureManagedCustomer(entity));
 
         List<Book> newBooks = entity.getOrderedBooks();
         if (newBooks == null) newBooks = new ArrayList<>();
@@ -102,7 +107,9 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
     }
 
     @Override
-    protected boolean deleteByIdInternal(EntityManager em, Long id) {
+    public boolean deleteById(Long id) {
+        if (id == null) throw new DaoException("Ошибка: id=null");
+
         Order managed = em.find(Order.class, id);
         if (managed == null) return false;
 
@@ -111,9 +118,21 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
         return true;
     }
 
+    public boolean existsByCustomerId(long customerId) {
+        if (customerId <= 0) throw new DaoException("Ошибка: customerId некорректен: " + customerId);
+
+        Long cnt = em.createQuery(
+                        "select count(o) from Order o where o.customer.id = :cid", Long.class
+                ).setParameter("cid", customerId)
+                .getSingleResult();
+
+        return cnt != null && cnt > 0;
+    }
+
     private void validateBooksHaveId(Order order) {
         List<Book> books = order.getOrderedBooks();
         if (books == null) return;
+
         for (Book b : books) {
             if (b == null) continue;
             if (b.getId() == 0) {
@@ -122,7 +141,7 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
         }
     }
 
-    private features.customers.Customer ensureManagedCustomer(EntityManager em, Order entity) {
+    private features.customers.Customer ensureManagedCustomer(Order entity) {
         long customerId = entity.getCustomer().getId();
         if (customerId == 0) {
             throw new DaoException("Нельзя привязать заказ к клиенту без id (в БД его нет): " + entity.getCustomer());

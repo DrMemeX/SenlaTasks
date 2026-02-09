@@ -1,38 +1,37 @@
 package features.books;
 
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import cvs.applier.BookCsvDtoApplier;
 import cvs.exporter.BookCsvExporter;
 import cvs.importer.BookCsvImporter;
 import exceptions.domain.BookNotFoundException;
 import exceptions.domain.DomainException;
 import features.requests.RequestService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-@Component
-@Singleton
+@Service
 public class BookService {
 
-    @Inject
-    private BookRepository repo;
+    private final BookRepository repo;
+    private final RequestService requestService;
 
-    @Inject
-    private RequestService requestService;
-
-    public BookService() {
+    public BookService(BookRepository repo, RequestService requestService) {
+        this.repo = repo;
+        this.requestService = requestService;
     }
 
     public BookRepository getBookRepository() {
         return repo;
     }
 
+    @Transactional(readOnly = true)
     public List<Book> getAllBooks() {
         return repo.findAllBooks();
     }
 
+    @Transactional(readOnly = true)
     public Book getBookById(long id) {
         Book book = repo.findBookById(id);
         if (book == null) {
@@ -41,7 +40,10 @@ public class BookService {
         return book;
     }
 
+    @Transactional(readOnly = true)
     public Book getBookByTitle(String title) {
+        if (title == null) throw new DomainException("Ошибка: title=null");
+
         Book book = repo.findBookByTitle(title);
         if (book == null) {
             throw new DomainException("Книга с названием \"" + title + "\" не найдена.");
@@ -49,32 +51,33 @@ public class BookService {
         return book;
     }
 
+    @Transactional(readOnly = true)
     public Book getBookByTitleAndAuthor(String title, String author) {
+        if (title == null) throw new DomainException("Ошибка: title=null");
+        if (author == null) throw new DomainException("Ошибка: author=null");
+
         Book book = repo.findBookByTitleAndAuthor(title, author);
         if (book == null) {
-            throw new DomainException(
-                    "Книга \"" + title + "\" автора \"" + author + "\" не найдена."
-            );
+            throw new DomainException("Книга \"" + title + "\" автора \"" + author + "\" не найдена.");
         }
         return book;
     }
 
+    @Transactional
     public void addBook(Book book) {
+        if (book == null) throw new DomainException("Ошибка: book=null");
+
         repo.addBook(book);
         try {
             requestService.fulfillRequest(book);
-        } catch (Exception ignored) {
-        }
+        } catch (RuntimeException ignored) { }
     }
 
-    public void deleteBook(long id) {
-        boolean removed = repo.deleteBookById(id);
-        if (!removed) {
-            throw new BookNotFoundException(id);
-        }
-    }
-
+    @Transactional
     public void updateBook(Book incoming) {
+        if (incoming == null) throw new DomainException("Ошибка: book=null");
+        if (incoming.getId() == 0) throw new DomainException("Ошибка: нельзя обновить книгу без id");
+
         Book existing = repo.findBookById(incoming.getId());
         if (existing == null) {
             throw new BookNotFoundException(incoming.getId());
@@ -89,6 +92,14 @@ public class BookService {
         existing.setDescription(incoming.getDescription());
 
         repo.updateBook(existing);
+    }
+
+    @Transactional
+    public void deleteBook(long id) {
+        boolean removed = repo.deleteBookById(id);
+        if (!removed) {
+            throw new BookNotFoundException(id);
+        }
     }
 
     public void importBooksFromCsv(String filePath,

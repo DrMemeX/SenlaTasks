@@ -5,10 +5,6 @@ import common.status.OrderStatus;
 import cvs.applier.OrderCsvDtoApplier;
 import cvs.exporter.OrderCsvExporter;
 import cvs.importer.OrderCsvImporter;
-import dao.jpa.JpaTransactionManager;
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import exceptions.domain.DomainException;
 import exceptions.domain.InvalidOrderStateException;
 import exceptions.domain.OrderNotFoundException;
@@ -17,31 +13,29 @@ import features.books.BookService;
 import features.customers.Customer;
 import features.customers.CustomerService;
 import features.requests.RequestService;
-import jakarta.persistence.EntityManager;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-@Component
-@Singleton
+@Service
 public class OrderService {
-    @Inject
-    private JpaTransactionManager tm;
 
-    @Inject
-    private OrderRepository repo;
+    private final OrderRepository repo;
+    private final RequestService requestService;
+    private final CustomerService customerService;
+    private final BookService bookService;
 
-    @Inject
-    private RequestService requestService;
-
-    @Inject
-    private CustomerService customerService;
-
-    @Inject
-    private BookService bookService;
-
-    public OrderService() {
+    public OrderService(OrderRepository repo,
+                        RequestService requestService,
+                        CustomerService customerService,
+                        BookService bookService) {
+        this.repo = repo;
+        this.requestService = requestService;
+        this.customerService = customerService;
+        this.bookService = bookService;
     }
 
     public OrderRepository getOrderRepository() {
@@ -56,23 +50,20 @@ public class OrderService {
         return bookService;
     }
 
+    @Transactional(readOnly = true)
     public List<Order> getAllOrders() {
         return repo.findAllOrders();
     }
 
+    @Transactional(readOnly = true)
     public Order getOrderById(long id) {
         Order order = repo.findOrderById(id);
         if (order == null) throw new OrderNotFoundException(id);
         return order;
     }
 
+    @Transactional
     public Order createOrder(List<Book> books, Customer customer) {
-        return tm.inTransaction(em -> createOrder(em, books, customer));
-    }
-
-    private Order createOrder(EntityManager em, List<Book> books, Customer customer) {
-        if (em == null) throw new DomainException("Невозможно создать заказ: entityManager=null");
-
         if (customer == null) {
             throw new DomainException("Невозможно создать заказ: покупатель не указан.");
         }
@@ -93,26 +84,26 @@ public class OrderService {
                 .sum();
         order.setTotalPrice(totalPrice);
 
-        repo.addOrder(em, order);
+        repo.addOrder(order);
 
-            for (Book book : books) {
-                if (book.getStatus() == BookStatus.MISSING) {
-                    requestService.createOrAppendRequest(em, book, order);
-                }
+        for (Book book : books) {
+            if (book != null && book.getStatus() == BookStatus.MISSING) {
+                requestService.createOrAppendRequest(book, order);
             }
-
+        }
         return order;
     }
 
+    @Transactional
     public void updateOrder(Order incoming) {
-        tm.inTransactionVoid(em -> updateOrder(em, incoming));
-    }
+        if (incoming == null) {
+            throw new DomainException("Невозможно обновить заказ: данные не указаны.");
+        }
+        if (incoming.getId() == 0) {
+            throw new DomainException("Невозможно обновить заказ: id=0");
+        }
 
-    private void updateOrder(EntityManager em, Order incoming) {
-        if (em == null) throw new DomainException("Невозможно обновить заказ: entityManager=null");
-        if (incoming == null) throw new DomainException("Невозможно обновить заказ: данные не указаны.");
-
-        Order existing = repo.findOrderById(em, incoming.getId());
+        Order existing = repo.findOrderById(incoming.getId());
         if (existing == null) throw new OrderNotFoundException(incoming.getId());
 
         existing.setOrderedBooks(new ArrayList<>(incoming.getOrderedBooks()));
@@ -121,39 +112,28 @@ public class OrderService {
         existing.setCompletionDate(incoming.getCompletionDate());
         existing.setTotalPrice(incoming.getTotalPrice());
 
-        repo.updateOrder(em, existing);
+        repo.updateOrder(existing);
     }
 
+    @Transactional
     public void attachCustomer(long orderId, Customer customer) {
-        tm.inTransactionVoid(em -> attachCustomer(em, orderId, customer));
-    }
-
-    private void attachCustomer(EntityManager em, long orderId, Customer customer) {
-        if (em == null) throw new DomainException("Невозможно привязать клиента: entityManager=null");
-
-        Order order = repo.findOrderById(em, orderId);
+        Order order = repo.findOrderById(orderId);
         if (order == null) throw new OrderNotFoundException(orderId);
         if (customer == null) throw new DomainException("Невозможно привязать к заказу пустого клиента.");
 
         order.setCustomer(customer);
-        repo.updateOrder(em, order);
+        repo.updateOrder(order);
     }
 
+    @Transactional
     public void deleteOrder(long id) {
-        tm.inTransactionVoid(em -> {
-            boolean removed = repo.deleteOrderById(em, id);
-            if (!removed) throw new OrderNotFoundException(id);
-        });
+        boolean removed = repo.deleteOrderById(id);
+        if (!removed) throw new OrderNotFoundException(id);
     }
 
+    @Transactional
     public void completeOrder(long id) {
-        tm.inTransactionVoid(em -> completeOrder(em, id));
-    }
-
-    private void completeOrder(EntityManager em, long id) {
-        if (em == null) throw new DomainException("Невозможно завершить заказ: entityManager=null");
-
-        Order order = repo.findOrderById(em, id);
+        Order order = repo.findOrderById(id);
         if (order == null) throw new OrderNotFoundException(id);
 
         if (order.getStatus() == OrderStatus.COMPLETED) {
@@ -169,7 +149,7 @@ public class OrderService {
         }
 
         boolean hasMissing = books.stream()
-                .anyMatch(b -> b.getStatus() == BookStatus.MISSING);
+                .anyMatch(b -> b != null && b.getStatus() == BookStatus.MISSING);
 
         if (hasMissing) {
             throw new InvalidOrderStateException(
@@ -181,17 +161,12 @@ public class OrderService {
         order.setStatus(OrderStatus.COMPLETED);
         order.setCompletionDate(LocalDate.now());
 
-        repo.updateOrder(em, order);
+        repo.updateOrder(order);
     }
 
+    @Transactional
     public void cancelOrder(long id) {
-        tm.inTransactionVoid(em -> cancelOrder(em, id));
-    }
-
-    private void cancelOrder(EntityManager em, long id) {
-        if (em == null) throw new DomainException("Невозможно отменить заказ: entityManager=null");
-
-        Order order = repo.findOrderById(em, id);
+        Order order = repo.findOrderById(id);
         if (order == null) throw new OrderNotFoundException(id);
 
         if (order.getStatus() == OrderStatus.COMPLETED) {
@@ -202,16 +177,13 @@ public class OrderService {
         }
 
         order.setStatus(OrderStatus.CANCELLED);
-        repo.updateOrder(em, order);
+        repo.updateOrder(order);
     }
 
     public void importOrdersFromCsv(String filePath,
                                     OrderCsvImporter importer,
                                     OrderCsvDtoApplier applier) {
-        List<OrderCsvDto> dtos = importer.importFrom(filePath);
-        for (OrderCsvDto dto : dtos) {
-            applier.apply(dto);
-        }
+        importer.importFrom(filePath).forEach(applier::apply);
     }
 
     public void exportOrdersToCsv(String filePath,

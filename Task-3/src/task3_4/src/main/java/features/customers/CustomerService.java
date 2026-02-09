@@ -1,34 +1,36 @@
 package features.customers;
 
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import cvs.applier.CustomerCsvDtoApplier;
 import cvs.exporter.CustomerCsvExporter;
 import cvs.importer.CustomerCsvImporter;
 import exceptions.domain.CustomerNotFoundException;
 import exceptions.domain.DomainException;
+import features.orders.OrderRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-@Component
-@Singleton
+@Service
 public class CustomerService {
 
-    @Inject
-    private CustomerRepository repo;
-
-    public CustomerService() {
+    private final CustomerRepository repo;
+    private final OrderRepository orderRepo;
+    public CustomerService(CustomerRepository repo, OrderRepository orderRepo) {
+        this.repo = repo;
+        this.orderRepo = orderRepo;
     }
 
     public CustomerRepository getRepo() {
         return repo;
     }
 
+    @Transactional(readOnly = true)
     public List<Customer> getAllCustomers() {
         return repo.findAllCustomers();
     }
 
+    @Transactional(readOnly = true)
     public Customer getCustomerById(long id) {
         Customer customer = repo.findCustomerById(id);
         if (customer == null) {
@@ -37,7 +39,12 @@ public class CustomerService {
         return customer;
     }
 
+    @Transactional(readOnly = true)
     public Customer getCustomerByEmail(String email) {
+        if (email == null || email.isBlank()) {
+            throw new DomainException("Email клиента обязателен.");
+        }
+
         Customer customer = repo.findCustomerByEmail(email);
         if (customer == null) {
             throw new DomainException(
@@ -47,8 +54,11 @@ public class CustomerService {
         return customer;
     }
 
+    @Transactional
     public void addCustomer(Customer customer) {
-
+        if (customer == null) {
+            throw new DomainException("Ошибка: customer=null");
+        }
         if (customer.getEmail() == null || customer.getEmail().isBlank()) {
             throw new DomainException("Email клиента обязателен.");
         }
@@ -59,16 +69,16 @@ public class CustomerService {
         repo.addCustomer(customer);
     }
 
-    public void deleteCustomer(long id) {
-        boolean removed = repo.deleteCustomerById(id);
-        if (!removed) {
-            throw new CustomerNotFoundException(id);
-        }
-    }
-
+    @Transactional
     public void updateCustomer(Customer incoming) {
-        Customer existing = repo.findCustomerById(incoming.getId());
+        if (incoming == null) {
+            throw new DomainException("Ошибка: customer=null");
+        }
+        if (incoming.getId() == 0) {
+            throw new DomainException("Ошибка: нельзя обновить клиента без id");
+        }
 
+        Customer existing = repo.findCustomerById(incoming.getId());
         if (existing == null) {
             throw new CustomerNotFoundException(incoming.getId());
         }
@@ -88,10 +98,25 @@ public class CustomerService {
         repo.updateCustomer(existing);
     }
 
-    public void importCustomersFromCsv(String filePath,
+    @Transactional
+    public void deleteCustomer(long id) {
+        Customer existing = repo.findCustomerById(id);
+        if (existing == null) {
+            throw new CustomerNotFoundException(id);
+        }
+        if (orderRepo.hasOrdersForCustomer(id)) {
+            throw new DomainException("Нельзя удалить клиента ID=" + id + ": у него есть заказы.");
+        }
+        boolean removed = repo.deleteCustomerById(id);
+        if (!removed) {
+            throw new CustomerNotFoundException(id);
+        }
+    }
+
+
+        public void importCustomersFromCsv(String filePath,
                                        CustomerCsvImporter importer,
                                        CustomerCsvDtoApplier applier) {
-
         List<CustomerCsvDto> dtos = importer.importFrom(filePath);
         for (CustomerCsvDto dto : dtos) {
             applier.apply(dto);

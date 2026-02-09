@@ -1,19 +1,17 @@
 package dao.jpa.impl;
 
-import di.annotation.Component;
-import di.annotation.Singleton;
 import exceptions.dao.DaoException;
 import features.books.Book;
 import features.orders.Order;
 import features.requests.Request;
 import jakarta.persistence.EntityManager;
+import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-@Component
-@Singleton
+@Repository
 public class RequestJpaDao extends AbstractJpaDao<Request, Long> {
 
     public RequestJpaDao() {
@@ -21,7 +19,7 @@ public class RequestJpaDao extends AbstractJpaDao<Request, Long> {
     }
 
     @Override
-    protected Request createInternal(EntityManager em, Request entity) {
+    public Request create(Request entity) {
         if (entity == null) throw new DaoException("Ошибка: request=null");
 
         if (entity.getBook() != null) {
@@ -38,16 +36,18 @@ public class RequestJpaDao extends AbstractJpaDao<Request, Long> {
             ensureOrderHasId(o);
             refs.add(em.getReference(Order.class, o.getId()));
         }
+
         entity.getWaitingOrders().clear();
         entity.getWaitingOrders().addAll(refs);
 
         em.persist(entity);
-        em.flush();
         return entity;
     }
 
     @Override
-    protected Optional<Request> findByIdInternal(EntityManager em, Long id) {
+    public Optional<Request> findById(Long id) {
+        if (id == null) throw new DaoException("Ошибка: id=null");
+
         List<Request> list = em.createQuery(
                         "select distinct r from Request r " +
                                 "left join fetch r.book " +
@@ -58,8 +58,7 @@ public class RequestJpaDao extends AbstractJpaDao<Request, Long> {
                 .setParameter("id", id)
                 .getResultList();
 
-        if (list.isEmpty()) return Optional.empty();
-        return Optional.of(list.get(0));
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
     @Override
@@ -78,23 +77,6 @@ public class RequestJpaDao extends AbstractJpaDao<Request, Long> {
         if (bookId == null) throw new DaoException("Ошибка: bookId=null");
         if (bookId <= 0) throw new DaoException("Ошибка: bookId некорректен: " + bookId);
 
-        try {
-            return tx.inTransaction(em -> findByBookIdInternal(em, bookId));
-        } catch (DaoException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new DaoException("Ошибка чтения запроса по bookId=" + bookId, e);
-        }
-    }
-
-    public Optional<Request> findByBookId(EntityManager em, Long bookId) {
-        if (em == null) throw new DaoException("Ошибка: entityManager=null");
-        if (bookId == null) throw new DaoException("Ошибка: bookId=null");
-        if (bookId <= 0) throw new DaoException("Ошибка: bookId некорректен: " + bookId);
-        return findByBookIdInternal(em, bookId);
-    }
-
-    private Optional<Request> findByBookIdInternal(EntityManager em, Long bookId) {
         List<Request> list = em.createQuery(
                         "select distinct r from Request r " +
                                 "left join fetch r.book " +
@@ -107,12 +89,11 @@ public class RequestJpaDao extends AbstractJpaDao<Request, Long> {
                 .setMaxResults(1)
                 .getResultList();
 
-        if (list.isEmpty()) return Optional.empty();
-        return Optional.of(list.get(0));
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
     @Override
-    protected Request updateInternal(EntityManager em, Request entity) {
+    public Request update(Request entity) {
         if (entity == null) throw new DaoException("Ошибка: request=null");
         if (entity.isNew()) throw new DaoException("Ошибка: нельзя обновить request без id");
 
@@ -142,7 +123,9 @@ public class RequestJpaDao extends AbstractJpaDao<Request, Long> {
     }
 
     @Override
-    protected boolean deleteByIdInternal(EntityManager em, Long id) {
+    public boolean deleteById(Long id) {
+        if (id == null) throw new DaoException("Ошибка: id=null");
+
         Request managed = em.find(Request.class, id);
         if (managed == null) return false;
 

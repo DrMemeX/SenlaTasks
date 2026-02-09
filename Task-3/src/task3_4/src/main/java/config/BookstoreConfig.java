@@ -1,17 +1,16 @@
 package config;
 
-import config.annotation.ConfigProperty;
-import config.processor.ConfigProcessor;
-import di.annotation.Component;
-import di.annotation.Init;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import exceptions.config.ConfigException;
 import exceptions.config.ConfigFileNotFoundException;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
 import view.util.ConsoleView;
 
+import jakarta.annotation.PostConstruct;
+import java.io.InputStream;
+import java.util.Properties;
+
 @Component
-@Singleton
 public final class BookstoreConfig {
 
     private static final String CONFIG_FILE = "config.properties";
@@ -19,29 +18,35 @@ public final class BookstoreConfig {
     private static final int DEFAULT_OLD_BOOK_MONTHS = 6;
     private static final boolean DEFAULT_AUTO_RESOLVE_REQUESTS = true;
 
-    @Inject
-    private ConfigProcessor configProcessor;
-
-    @ConfigProperty(propertyName = "bookstore.oldBookMonths")
     private String oldBookMonthsRaw;
-
-    @ConfigProperty(propertyName = "bookstore.autoResolveRequests")
     private String autoResolveRequestsRaw;
 
     private int oldBookMonths;
     private boolean autoResolveRequestsEnabled;
 
-    private BookstoreConfig() {
+    public BookstoreConfig() {
     }
 
-    @Init
+    @PostConstruct
     public void init() {
+        Properties props = new Properties();
+
         try {
-            configProcessor.configure(this, CONFIG_FILE);
-        } catch (RuntimeException e) {
-            ConfigFileNotFoundException ex =
-                    new ConfigFileNotFoundException(CONFIG_FILE);
+            ClassPathResource resource = new ClassPathResource(CONFIG_FILE);
+            if (!resource.exists()) {
+                throw new ConfigFileNotFoundException(CONFIG_FILE);
+            }
+
+            try (InputStream in = resource.getInputStream()) {
+                props.load(in);
+            }
+
+            oldBookMonthsRaw = props.getProperty("bookstore.oldBookMonths");
+            autoResolveRequestsRaw = props.getProperty("bookstore.autoResolveRequests");
+        } catch (ConfigFileNotFoundException ex) {
             ConsoleView.warn(ex.getMessage());
+        } catch (Exception e) {
+            ConsoleView.warn("Ошибка чтения " + CONFIG_FILE + ": " + e.getMessage());
         }
 
         this.oldBookMonths = parseOldBookMonths();

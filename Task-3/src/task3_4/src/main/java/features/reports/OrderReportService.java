@@ -1,13 +1,11 @@
 package features.reports;
 
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import common.status.OrderStatus;
 import features.books.Book;
 import features.customers.Customer;
 import features.orders.Order;
 import features.orders.OrderService;
+import org.springframework.stereotype.Service;
 import view.util.ConsoleView;
 
 import java.time.LocalDate;
@@ -15,14 +13,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@Component
-@Singleton
+@Service
 public class OrderReportService {
 
-    @Inject
-    private OrderService orderService;
+    private final OrderService orderService;
 
-    public OrderReportService() {
+    public OrderReportService(OrderService orderService) {
+        this.orderService = orderService;
     }
 
     public void showOrdersSortedByCompletionDate(boolean ascending) {

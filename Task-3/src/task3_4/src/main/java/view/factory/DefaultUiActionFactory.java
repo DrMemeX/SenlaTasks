@@ -1,8 +1,5 @@
 package view.factory;
 
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import features.books.BookService;
 import features.customers.CustomerService;
 import features.orders.OrderService;
@@ -10,6 +7,7 @@ import features.reports.BookReportService;
 import features.reports.OrderReportService;
 import features.reports.RequestReportService;
 import features.requests.RequestService;
+import org.springframework.stereotype.Component;
 import view.menu.Menu;
 
 import view.action.books.buisness.AddBookAction;
@@ -62,25 +60,37 @@ import view.action.requests.reports.SortRequestsByTitleAction;
 
 
 @Component
-@Singleton
 public class DefaultUiActionFactory implements IUiActionFactory {
 
-    @Inject
-    private BookService bookService;
-    @Inject
-    private CustomerService customerService;
-    @Inject
-    private OrderService orderService;
-    @Inject
-    private RequestService requestService;
-    @Inject
-    private BookReportService bookReportService;
-    @Inject
-    private OrderReportService orderReportService;
-    @Inject
-    private RequestReportService requestReportService;
 
-    public DefaultUiActionFactory() {
+     private final BookService bookService;
+
+     private final CustomerService customerService;
+
+     private final OrderService orderService;
+
+     private final RequestService requestService;
+
+     private final BookReportService bookReportService;
+
+     private final OrderReportService orderReportService;
+
+     private final RequestReportService requestReportService;
+
+    public DefaultUiActionFactory(BookService bookService,
+                                  CustomerService customerService,
+                                  OrderService orderService,
+                                  BookReportService bookReportService,
+                                  OrderReportService orderReportService,
+                                  RequestReportService requestReportService,
+                                  RequestService requestService) {
+        this.bookService = bookService;
+        this.customerService = customerService;
+        this.orderService = orderService;
+        this.bookReportService = bookReportService;
+        this.orderReportService = orderReportService;
+        this.requestReportService = requestReportService;
+        this.requestService = requestService;
     }
 
     @Override

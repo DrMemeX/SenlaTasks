@@ -5,40 +5,34 @@ import config.BookstoreConfig;
 import cvs.applier.RequestCsvDtoApplier;
 import cvs.exporter.RequestCsvExporter;
 import cvs.importer.RequestCsvImporter;
-import dao.jpa.JpaTransactionManager;
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import exceptions.domain.DomainException;
 import exceptions.domain.RequestNotFoundException;
 import features.books.Book;
 import features.books.BookRepository;
 import features.orders.Order;
 import features.orders.OrderRepository;
-import jakarta.persistence.EntityManager;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-@Component
-@Singleton
+@Service
 public class RequestService {
 
-    @Inject
-    private JpaTransactionManager tm;
+    private final RequestRepository requestRepo;
+    private final BookRepository bookRepo;
+    private final OrderRepository orderRepo;
+    private final BookstoreConfig config;
 
-    @Inject
-    private RequestRepository requestRepo;
-
-    @Inject
-    private BookRepository bookRepo;
-
-    @Inject
-    private OrderRepository orderRepo;
-
-    @Inject
-    private BookstoreConfig config;
-
-    public RequestService() {
+    public RequestService(RequestRepository requestRepo,
+                          BookRepository bookRepo,
+                          OrderRepository orderRepo,
+                          BookstoreConfig config) {
+        this.requestRepo = requestRepo;
+        this.bookRepo = bookRepo;
+        this.orderRepo = orderRepo;
+        this.config = config;
     }
 
     public RequestRepository getRequestRepository() {
@@ -53,10 +47,12 @@ public class RequestService {
         return orderRepo;
     }
 
+    @Transactional(readOnly = true)
     public List<Request> getAllRequests() {
         return requestRepo.findAllRequests();
     }
 
+    @Transactional(readOnly = true)
     public Request getRequestById(long id) {
         Request request = requestRepo.findRequestById(id);
         if (request == null) {
@@ -65,6 +61,7 @@ public class RequestService {
         return request;
     }
 
+    @Transactional(readOnly = true)
     public Request findRequestByBook(Book book) {
         if (book == null) {
             throw new DomainException("Невозможно найти запрос: книга не указана.");
@@ -72,6 +69,7 @@ public class RequestService {
         return requestRepo.findRequestByBook(book);
     }
 
+    @Transactional
     public Request createOrAppendRequest(Book missingBook, Order waitingOrder) {
         if (missingBook == null) {
             throw new DomainException("Невозможно создать запрос: книга не указана.");
@@ -79,41 +77,37 @@ public class RequestService {
         if (waitingOrder == null) {
             throw new DomainException("Невозможно создать запрос: заказ не указан.");
         }
+        if (missingBook.getId() == 0) {
+            throw new DomainException("Невозможно создать запрос: книга без id.");
+        }
+        if (waitingOrder.getId() == 0) {
+            throw new DomainException("Невозможно создать запрос: заказ без id.");
+        }
 
-        return tm.inTransaction(em -> createOrAppendRequest(em, missingBook, waitingOrder));
-    }
-
-    public Request createOrAppendRequest(EntityManager em, Book missingBook, Order waitingOrder) {
-        if (em == null) throw new DomainException("Невозможно создать запрос: entityManager=null");
-        if (missingBook == null) throw new DomainException("Невозможно создать запрос: книга не указана.");
-        if (waitingOrder == null) throw new DomainException("Невозможно создать запрос: заказ не указан.");
-        if (missingBook.getId() == 0) throw new DomainException("Невозможно создать запрос: книга без id.");
-        if (waitingOrder.getId() == 0) throw new DomainException("Невозможно создать запрос: заказ без id.");
-
-        Request existing = requestRepo.findRequestByBook(em, missingBook);
+        Request existing = requestRepo.findRequestByBook(missingBook);
         if (existing != null) {
             existing.addWaitingOrder(waitingOrder);
-            requestRepo.updateRequest(em, existing);
+            requestRepo.updateRequest(existing);
             return existing;
         }
 
         Request request = new Request(missingBook);
         request.addWaitingOrder(waitingOrder);
 
-        requestRepo.addRequest(em, request);
+        requestRepo.addRequest(request);
         return request;
     }
 
+    @Transactional
     public void updateRequest(Request incoming) {
-        if (incoming == null) throw new DomainException("Невозможно обновить запрос: данные не указаны.");
-        tm.inTransactionVoid(em -> updateRequest(em, incoming));
-    }
+        if (incoming == null) {
+            throw new DomainException("Невозможно обновить запрос: данные не указаны.");
+        }
+        if (incoming.getId() == 0) {
+            throw new DomainException("Невозможно обновить запрос: id=0");
+        }
 
-    public void updateRequest(EntityManager em, Request incoming) {
-        if (em == null) throw new DomainException("Невозможно обновить запрос: entityManager=null");
-        if (incoming == null) throw new DomainException("Невозможно обновить запрос: данные не указаны.");
-
-        Request existing = requestRepo.findRequestById(em, incoming.getId());
+        Request existing = requestRepo.findRequestById(incoming.getId());
         if (existing == null) throw new RequestNotFoundException(incoming.getId());
 
         existing.setBook(incoming.getBook());
@@ -124,28 +118,29 @@ public class RequestService {
             existing.getWaitingOrders().addAll(incoming.getWaitingOrders());
         }
 
-        requestRepo.updateRequest(em, existing);
+        requestRepo.updateRequest(existing);
     }
 
+    @Transactional
     public void completeRequest(long id) {
-        tm.inTransactionVoid(em -> completeRequest(em, id));
-    }
-
-    public void completeRequest(EntityManager em, long id) {
-        if (em == null) throw new DomainException("Невозможно завершить запрос: entityManager=null");
-
-        Request r = requestRepo.findRequestById(em, id);
+        Request r = requestRepo.findRequestById(id);
         if (r == null) throw new RequestNotFoundException(id);
         if (r.isResolved()) {
             throw new DomainException("Запрос ID=" + id + " уже помечен как выполненный.");
         }
 
         r.setResolved(true);
-        requestRepo.updateRequest(em, r);
+        requestRepo.updateRequest(r);
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void fulfillRequest(Book arrivedBook) {
-        if (arrivedBook == null) throw new DomainException("Невозможно выполнить запрос: книга не указана.");
+        if (arrivedBook == null) {
+            throw new DomainException("Невозможно выполнить запрос: книга не указана.");
+        }
+        if (arrivedBook.getId() == 0) {
+            throw new DomainException("Невозможно выполнить запрос: книга без id.");
+        }
 
         if (!config.isAutoResolveRequestsEnabled()) {
             throw new DomainException(
@@ -153,44 +148,31 @@ public class RequestService {
             );
         }
 
-        tm.inTransactionVoid(em -> fulfillRequest(em, arrivedBook));
-    }
-
-    public void fulfillRequest(EntityManager em, Book arrivedBook) {
-        if (em == null) throw new DomainException("Невозможно выполнить запрос: entityManager=null");
-        if (arrivedBook == null) throw new DomainException("Невозможно выполнить запрос: книга не указана.");
-        if (arrivedBook.getId() == 0) throw new DomainException("Невозможно выполнить запрос: книга без id.");
-
-        Request request = requestRepo.findRequestByBook(em, arrivedBook);
+        Request request = requestRepo.findRequestByBook(arrivedBook);
         if (request == null) {
             throw new DomainException("Для книги ID=" + arrivedBook.getId() + " нет активного запроса.");
         }
-
         if (request.isResolved()) {
             throw new DomainException("Запрос ID=" + request.getId() + " уже выполнен.");
         }
 
         request.resolve();
-        requestRepo.updateRequest(em, request);
+        requestRepo.updateRequest(request);
 
         arrivedBook.setStatus(BookStatus.AVAILABLE);
-        bookRepo.updateBook(em, arrivedBook);
+        bookRepo.updateBook(arrivedBook);
     }
 
+    @Transactional
     public void deleteRequest(long id) {
-        tm.inTransactionVoid(em -> {
-            boolean removed = requestRepo.deleteRequestById(em, id);
-            if (!removed) throw new RequestNotFoundException(id);
-        });
+        boolean removed = requestRepo.deleteRequestById(id);
+        if (!removed) throw new RequestNotFoundException(id);
     }
 
     public void importRequestsFromCsv(String filePath,
                                       RequestCsvImporter importer,
                                       RequestCsvDtoApplier applier) {
-        List<RequestCsvDto> dtos = importer.importFrom(filePath);
-        for (RequestCsvDto dto : dtos) {
-            applier.apply(dto);
-        }
+        importer.importFrom(filePath).forEach(applier::apply);
     }
 
     public void exportRequestsToCsv(String filePath,

@@ -1,12 +1,10 @@
 package features.reports;
 
-import di.annotation.Component;
-import di.annotation.Inject;
-import di.annotation.Singleton;
 import common.status.BookStatus;
 import config.BookstoreConfig;
 import features.books.Book;
 import features.books.BookService;
+import org.springframework.stereotype.Service;
 import view.util.ConsoleView;
 
 import java.time.LocalDate;
@@ -14,17 +12,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@Component
-@Singleton
+@Service
 public class BookReportService {
 
-    @Inject
-    private BookService bookService;
+    private final BookService bookService;
+    private final BookstoreConfig config;
 
-    @Inject
-    private BookstoreConfig config;
-
-    public BookReportService() {
+    public BookReportService(BookService bookService, BookstoreConfig config) {
+        this.bookService = bookService;
+        this.config = config;
     }
 
     public void showBooksSortedByTitle(boolean ascending) {
