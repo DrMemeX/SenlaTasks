@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-init
+      author: andrei
+      changes:
+        - createTable:
+            tableName: lb_test
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false

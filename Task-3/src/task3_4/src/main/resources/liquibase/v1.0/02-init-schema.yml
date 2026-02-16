@@ -1,0 +1,305 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-init-schema
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            tableExists:
+              tableName: books
+      changes:
+        - createTable:
+            tableName: books
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: title
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: author
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: price
+                  type: NUMERIC(10,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: release_date
+                  type: DATE
+              - column:
+                  name: added_date
+                  type: DATE
+              - column:
+                  name: description
+                  type: TEXT
+        - sql:
+            sql: ALTER TABLE books ADD CONSTRAINT chk_books_price_nonneg CHECK (price >= 0);
+
+  - changeSet:
+      id: 003-init-customers
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            tableExists:
+              tableName: customers
+      changes:
+        - createTable:
+            tableName: customers
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: phone
+                  type: VARCHAR(50)
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+              - column:
+                  name: address
+                  type: VARCHAR(255)
+
+  - changeSet:
+      id: 004-init-orders
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            tableExists:
+              tableName: orders
+      changes:
+        - createTable:
+            tableName: orders
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: customer_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: creation_date
+                  type: DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: completion_date
+                  type: DATE
+              - column:
+                  name: total_price
+                  type: NUMERIC(10,2)
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: ALTER TABLE orders ADD CONSTRAINT chk_orders_total_price_nonneg CHECK (total_price >= 0);
+        - addForeignKeyConstraint:
+            constraintName: fk_orders_customer
+            baseTableName: orders
+            baseColumnNames: customer_id
+            referencedTableName: customers
+            referencedColumnNames: id
+            onDelete: RESTRICT
+            onUpdate: CASCADE
+        - createIndex:
+            indexName: idx_orders_customer_id
+            tableName: orders
+            columns:
+              - column:
+                  name: customer_id
+
+  - changeSet:
+      id: 005-init-requests
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            tableExists:
+              tableName: requests
+      changes:
+        - createTable:
+            tableName: requests
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: book_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resolved
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_requests_book
+            baseTableName: requests
+            baseColumnNames: book_id
+            referencedTableName: books
+            referencedColumnNames: id
+            onDelete: RESTRICT
+            onUpdate: CASCADE
+        - createIndex:
+            indexName: idx_requests_book_id
+            tableName: requests
+            columns:
+              - column:
+                  name: book_id
+
+  - changeSet:
+      id: 006-init-order_books
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            tableExists:
+              tableName: order_books
+      changes:
+        - createTable:
+            tableName: order_books
+            columns:
+              - column:
+                  name: order_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: book_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: order_books
+            columnNames: order_id, book_id
+            constraintName: pk_order_books
+        - addForeignKeyConstraint:
+            constraintName: fk_order_books_order
+            baseTableName: order_books
+            baseColumnNames: order_id
+            referencedTableName: orders
+            referencedColumnNames: id
+            onDelete: CASCADE
+            onUpdate: CASCADE
+        - addForeignKeyConstraint:
+            constraintName: fk_order_books_book
+            baseTableName: order_books
+            baseColumnNames: book_id
+            referencedTableName: books
+            referencedColumnNames: id
+            onDelete: RESTRICT
+            onUpdate: CASCADE
+        - createIndex:
+            indexName: idx_order_books_order_id
+            tableName: order_books
+            columns:
+              - column:
+                  name: order_id
+        - createIndex:
+            indexName: idx_order_books_book_id
+            tableName: order_books
+            columns:
+              - column:
+                  name: book_id
+
+  - changeSet:
+      id: 007-init-request_orders
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            tableExists:
+              tableName: request_orders
+      changes:
+        - createTable:
+            tableName: request_orders
+            columns:
+              - column:
+                  name: request_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: request_orders
+            columnNames: request_id, order_id
+            constraintName: pk_request_orders
+        - addForeignKeyConstraint:
+            constraintName: fk_request_orders_request
+            baseTableName: request_orders
+            baseColumnNames: request_id
+            referencedTableName: requests
+            referencedColumnNames: id
+            onDelete: CASCADE
+            onUpdate: CASCADE
+        - addForeignKeyConstraint:
+            constraintName: fk_request_orders_order
+            baseTableName: request_orders
+            baseColumnNames: order_id
+            referencedTableName: orders
+            referencedColumnNames: id
+            onDelete: CASCADE
+            onUpdate: CASCADE
+        - createIndex:
+            indexName: idx_request_orders_request_id
+            tableName: request_orders
+            columns:
+              - column:
+                  name: request_id
+        - createIndex:
+            indexName: idx_request_orders_order_id
+            tableName: request_orders
+            columns:
+              - column:
+                  name: order_id
