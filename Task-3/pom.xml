@@ -12,6 +12,7 @@
         <module>src/di_module</module>
         <module>src/config_module</module>
         <module>src/task3_4</module>
+        <module>src/web</module>
     </modules>
 
     <properties>
@@ -67,6 +68,18 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <release>17</release>
+                    <compilerArgs>
+                        <arg>-parameters</arg>
+                    </compilerArgs>
+                </configuration>
             </plugin>
         </plugins>
     </build>

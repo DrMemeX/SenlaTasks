@@ -18,6 +18,10 @@ public class BookRepository {
         return dao.findAll();
     }
 
+    public List<Book> findAllBooksByIds(List<Long> ids) {
+        return dao.findAllByIds(ids);
+    }
+
     public Book findBookById(long id) {
         return dao.findById(id).orElse(null);
     }

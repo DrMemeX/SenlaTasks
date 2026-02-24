@@ -32,6 +32,22 @@ public class BookService {
     }
 
     @Transactional(readOnly = true)
+    public List<Book> getBooksByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new DomainException("Список ID книг не может быть пустым");
+        }
+        List<Book> books = repo.findAllBooksByIds(ids);
+        if (books.size() != ids.size()) {
+            List<Long> foundIds = books.stream().map(Book::getId).toList();
+            List<Long> missingIds = ids.stream()
+                    .filter(id -> !foundIds.contains(id))
+                    .toList();
+            throw new DomainException("Книги с ID " + missingIds + " не найдены");
+        }
+        return books;
+    }
+
+    @Transactional(readOnly = true)
     public Book getBookById(long id) {
         Book book = repo.findBookById(id);
         if (book == null) {

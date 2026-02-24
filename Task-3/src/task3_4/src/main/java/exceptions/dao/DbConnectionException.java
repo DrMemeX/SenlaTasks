@@ -1,6 +1,6 @@
 package exceptions.dao;
 
-public class DbConnectionException extends RuntimeException {
+public class DbConnectionException extends DaoException {
     public DbConnectionException(String message) {
         super(message);
     }

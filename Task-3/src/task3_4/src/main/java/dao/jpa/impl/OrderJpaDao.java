@@ -59,6 +59,14 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
+    public List<Order> findByCustomerId(long customerId) {
+        return em.createQuery(
+                        "SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.orderedBooks LEFT JOIN FETCH o.customer WHERE o.customer.id = :customerId ORDER BY o.id",
+                        Order.class)
+                .setParameter("customerId", customerId)
+                .getResultList();
+    }
+
     @Override
     protected List<Order> findAllInternal(EntityManager em) {
         return em.createQuery(

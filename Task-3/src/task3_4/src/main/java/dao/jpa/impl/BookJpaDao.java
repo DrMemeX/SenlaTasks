@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +20,15 @@ public class BookJpaDao extends AbstractJpaDao<Book, Long> {
     @Override
     protected List<Book> findAllInternal(EntityManager em) {
         return em.createQuery("select b from Book b order by b.id", Book.class)
+                .getResultList();
+    }
+
+    public List<Book> findAllByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return em.createQuery("SELECT b FROM Book b WHERE b.id IN :ids", Book.class)
+                .setParameter("ids", ids)
                 .getResultList();
     }
 

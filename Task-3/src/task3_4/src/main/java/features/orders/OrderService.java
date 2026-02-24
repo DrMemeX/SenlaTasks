@@ -62,6 +62,11 @@ public class OrderService {
         return order;
     }
 
+    @Transactional(readOnly = true)
+    public List<Order> getOrdersByCustomerId(long customerId) {
+        return repo.findOrdersByCustomerId(customerId);
+    }
+
     @Transactional
     public Order createOrder(List<Book> books, Customer customer) {
         if (customer == null) {
@@ -95,6 +100,13 @@ public class OrderService {
     }
 
     @Transactional
+    public Order createOrder(long customerId, List<Long> bookIds) {
+        Customer customer = customerService.getCustomerById(customerId);
+        List<Book> books = bookService.getBooksByIds(bookIds);
+        return createOrder(books, customer);
+    }
+
+    @Transactional
     public void updateOrder(Order incoming) {
         if (incoming == null) {
             throw new DomainException("Невозможно обновить заказ: данные не указаны.");
@@ -112,6 +124,27 @@ public class OrderService {
         existing.setCompletionDate(incoming.getCompletionDate());
         existing.setTotalPrice(incoming.getTotalPrice());
 
+        repo.updateOrder(existing);
+    }
+
+    @Transactional
+    public void updateOrder(long id, Long customerId, List<Long> bookIds, OrderStatus status) {
+        Order existing = getOrderById(id);
+        if (customerId != null) {
+            existing.setCustomer(customerService.getCustomerById(customerId));
+        }
+        if (bookIds != null) {
+            List<Book> books = bookService.getBooksByIds(bookIds);
+            existing.setOrderedBooks(books);
+            double total = books.stream().mapToDouble(Book::getPrice).sum();
+            existing.setTotalPrice(total);
+        }
+        if (status != null) {
+            existing.setStatus(status);
+            if (status == OrderStatus.COMPLETED) {
+                existing.setCompletionDate(LocalDate.now());
+            }
+        }
         repo.updateOrder(existing);
     }
 

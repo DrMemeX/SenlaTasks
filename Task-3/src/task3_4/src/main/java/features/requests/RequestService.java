@@ -53,6 +53,21 @@ public class RequestService {
     }
 
     @Transactional(readOnly = true)
+    public List<Request> getAllRequestsWithDetails() {
+        List<Request> requests = requestRepo.findAllRequests();
+        requests.forEach(request -> {
+            request.getWaitingOrders().size();
+            for (Order order : request.getWaitingOrders()) {
+                order.getOrderedBooks().size();
+                if (order.getCustomer() != null) {
+                    order.getCustomer().getName();
+                }
+            }
+        });
+        return requests;
+    }
+
+    @Transactional(readOnly = true)
     public Request getRequestById(long id) {
         Request request = requestRepo.findRequestById(id);
         if (request == null) {
@@ -161,6 +176,13 @@ public class RequestService {
 
         arrivedBook.setStatus(BookStatus.AVAILABLE);
         bookRepo.updateBook(arrivedBook);
+    }
+
+    @Transactional
+    public void setResolved(long id, boolean resolved) {
+        Request request = getRequestById(id);
+        request.setResolved(resolved);
+        requestRepo.updateRequest(request);
     }
 
     @Transactional
