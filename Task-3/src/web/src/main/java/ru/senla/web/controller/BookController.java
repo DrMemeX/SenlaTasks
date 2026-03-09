@@ -30,29 +30,30 @@ public class BookController {
     }
 
     @GetMapping
-    public List<BookDto> getAll() {
-        return bookService.getAllBooks().stream()
+    public ResponseEntity<List<BookDto>> getAll() {
+        List<BookDto> books = bookService.getAllBooks().stream()
                 .map(BookMapper::toDto)
                 .toList();
+        return ResponseEntity.ok(books);
     }
 
     @GetMapping("/{id}")
-    public BookDto getById(@PathVariable long id) {
-        Book b = bookService.getBookById(id);
-        return BookMapper.toDto(b);
+    public ResponseEntity<BookDto> getById(@PathVariable long id) {
+        Book book = bookService.getBookById(id);
+        return ResponseEntity.ok(BookMapper.toDto(book));
     }
 
     @GetMapping("/by-title")
-    public BookDto getByTitle(@RequestParam String title) {
-        Book b = bookService.getBookByTitle(title);
-        return BookMapper.toDto(b);
+    public ResponseEntity<BookDto> getByTitle(@RequestParam String title) {
+        Book book = bookService.getBookByTitle(title);
+        return ResponseEntity.ok(BookMapper.toDto(book));
     }
 
     @GetMapping("/by-title-author")
-    public BookDto getByTitleAndAuthor(@RequestParam String title,
-                                       @RequestParam String author) {
-        Book b = bookService.getBookByTitleAndAuthor(title, author);
-        return BookMapper.toDto(b);
+    public ResponseEntity<BookDto> getByTitleAndAuthor(@RequestParam String title,
+                                                       @RequestParam String author) {
+        Book book = bookService.getBookByTitleAndAuthor(title, author);
+        return ResponseEntity.ok(BookMapper.toDto(book));
     }
 
     @PostMapping

@@ -8,7 +8,7 @@
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
         <properties>
-            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/bookstore"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://db:5432/bookstore"/>
             <property name="jakarta.persistence.jdbc.user" value="postgres"/>
             <property name="jakarta.persistence.jdbc.password" value="Andrei07"/>
             <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>

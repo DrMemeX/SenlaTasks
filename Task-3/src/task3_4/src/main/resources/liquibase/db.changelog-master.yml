@@ -3,3 +3,5 @@ databaseChangeLog:
       file: liquibase/v1.0/01-init.yml
   - include:
       file: liquibase/v1.0/02-init-schema.yml
+  - include:
+      file: liquibase/v1.0/03-insert-test-data.yml

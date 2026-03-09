@@ -30,23 +30,25 @@ public class OrderController {
     }
 
     @GetMapping
-    public List<OrderDto> getAll() {
-        return orderService.getAllOrders().stream()
+    public ResponseEntity<List<OrderDto>> getAll() {
+        List<OrderDto> orders = orderService.getAllOrders().stream()
                 .map(OrderMapper::toDto)
                 .toList();
+        return ResponseEntity.ok(orders);
     }
 
     @GetMapping("/{id}")
-    public OrderDto getById(@PathVariable long id) {
+    public ResponseEntity<OrderDto> getById(@PathVariable long id) {
         Order order = orderService.getOrderById(id);
-        return OrderMapper.toDto(order);
+        return ResponseEntity.ok(OrderMapper.toDto(order));
     }
 
     @GetMapping("/by-customer")
-    public List<OrderDto> getByCustomerId(@RequestParam long customerId) {
-        return orderService.getOrdersByCustomerId(customerId).stream()
+    public ResponseEntity<List<OrderDto>> getByCustomerId(@RequestParam long customerId) {
+        List<OrderDto> orders = orderService.getOrdersByCustomerId(customerId).stream()
                 .map(OrderMapper::toDto)
                 .toList();
+        return ResponseEntity.ok(orders);
     }
 
     @PostMapping

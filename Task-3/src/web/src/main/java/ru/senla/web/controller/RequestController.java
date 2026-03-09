@@ -34,27 +34,28 @@ public class RequestController {
     }
 
     @GetMapping
-    public List<RequestDto> getAll() {
-        return requestService.getAllRequestsWithDetails().stream()
+    public ResponseEntity<List<RequestDto>> getAll() {
+        List<RequestDto> requests = requestService.getAllRequestsWithDetails().stream()
                 .map(RequestMapper::toDto)
                 .toList();
+        return ResponseEntity.ok(requests);
     }
 
     @GetMapping("/{id}")
-    public RequestDto getById(@PathVariable long id) {
+    public ResponseEntity<RequestDto> getById(@PathVariable long id) {
         Request request = requestService.getRequestById(id);
-        return RequestMapper.toDto(request);
+        return ResponseEntity.ok(RequestMapper.toDto(request));
     }
 
     @GetMapping("/by-book")
-    public RequestDto getByBookId(@RequestParam long bookId) {
+    public ResponseEntity<RequestDto> getByBookId(@RequestParam long bookId) {
         Book book = bookService.getBookById(bookId);
         Request request = requestService.findRequestByBook(book);
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "Request not found for book id " + bookId);
         }
-        return RequestMapper.toDto(request);
+        return ResponseEntity.ok(RequestMapper.toDto(request));
     }
 
     @PatchMapping("/{id}")

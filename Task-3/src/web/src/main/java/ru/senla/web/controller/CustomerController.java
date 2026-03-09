@@ -29,22 +29,23 @@ public class CustomerController {
     }
 
     @GetMapping
-    public List<CustomerDto> getAll() {
-        return customerService.getAllCustomers().stream()
+    public ResponseEntity<List<CustomerDto>> getAll() {
+        List<CustomerDto> customers = customerService.getAllCustomers().stream()
                 .map(CustomerMapper::toDto)
                 .toList();
+        return ResponseEntity.ok(customers);
     }
 
     @GetMapping("/{id}")
-    public CustomerDto getById(@PathVariable long id) {
+    public ResponseEntity<CustomerDto> getById(@PathVariable long id) {
         Customer customer = customerService.getCustomerById(id);
-        return CustomerMapper.toDto(customer);
+        return ResponseEntity.ok(CustomerMapper.toDto(customer));
     }
 
     @GetMapping("/by-email")
-    public CustomerDto getByEmail(@RequestParam String email) {
+    public ResponseEntity<CustomerDto> getByEmail(@RequestParam String email) {
         Customer customer = customerService.getCustomerByEmail(email);
-        return CustomerMapper.toDto(customer);
+        return ResponseEntity.ok(CustomerMapper.toDto(customer));
     }
 
     @PostMapping
