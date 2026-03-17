@@ -7,7 +7,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration
-@ComponentScan(basePackages = { "features", "dao", "config", "app", "view" })
+@ComponentScan(basePackages = {
+        "features",
+        "dao",
+        "config",
+        "app",
+        "view",
+        "ru.senla.web"})
 @Import({ JpaConfig.class, LiquibaseConfig.class })
 public class RootConfig {
 }

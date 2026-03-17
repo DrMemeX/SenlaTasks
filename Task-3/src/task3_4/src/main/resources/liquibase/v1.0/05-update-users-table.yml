@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: 015-update-users-password-hashes
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 1
+            sql: SELECT COUNT(*) FROM users WHERE username = 'admin'
+      changes:
+        - update:
+            tableName: users
+            columns:
+              - column:
+                  name: password
+                  value: "$2a$10$YELbg0FezuRxyRPb3ZaAruXPUYxpyCXc2R16GoRi1rytW0.x45FwK"
+            where: "username = 'admin'"
+
+        - update:
+            tableName: users
+            columns:
+              - column:
+                  name: password
+                  value: "$2a$10$3N.WGLeJtnOMFNkzw/tbFOay/.6lL/H6Wawk4un8W9YGURSTvdYie"
+            where: "username = 'user'"

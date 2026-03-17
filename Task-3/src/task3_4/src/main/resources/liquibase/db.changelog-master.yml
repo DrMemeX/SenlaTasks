@@ -5,3 +5,7 @@ databaseChangeLog:
       file: liquibase/v1.0/02-init-schema.yml
   - include:
       file: liquibase/v1.0/03-insert-test-data.yml
+  - include:
+      file: liquibase/v1.0/04-add-users-table.yml
+  - include:
+      file: liquibase/v1.0/05-update-users-table.yml

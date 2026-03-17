@@ -3,6 +3,7 @@ package features.orders;
 import common.status.OrderStatus;
 import features.books.Book;
 import features.customers.Customer;
+import features.users.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -26,6 +27,10 @@ import java.util.List;
 @Table(name = "orders")
 public class Order implements Serializable {
     private static final long serialVersionUID = 123L;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -80,65 +85,58 @@ public class Order implements Serializable {
     public long getId() {
         return id;
     }
-
     public boolean isNew() {
         return id == 0;
     }
-
     public List<Book> getOrderedBooks() {
         return orderedBooks;
     }
-
     public OrderStatus getStatus() {
         return status;
     }
-
     public LocalDate getCreationDate() {
         return creationDate;
     }
-
     public LocalDate getCompletionDate() {
         return completionDate;
     }
-
     public double getTotalPrice() {
         return totalPrice;
     }
-
     public Customer getCustomer() {
         return customer;
     }
-
     public long getCustomerId() {
         return customer == null ? 0L : customer.getId();
     }
+    public User getUser() {
+        return user;
+    }
+
 
     public void setId(long id) {
         this.id = id;
     }
-
     public void setOrderedBooks(List<Book> orderedBooks) {
         this.orderedBooks = orderedBooks == null ? new ArrayList<>() : orderedBooks;
     }
-
     public void setStatus(OrderStatus status) {
         this.status = status;
     }
-
     public void setCreationDate(LocalDate creationDate) {
         this.creationDate = creationDate;
     }
-
     public void setCompletionDate(LocalDate completionDate) {
         this.completionDate = completionDate;
     }
-
     public void setTotalPrice(double totalPrice) {
         this.totalPrice = totalPrice;
     }
-
     public void setCustomer(Customer customer) {
         this.customer = customer;
+    }
+    public void setUser(User user) {
+        this.user = user;
     }
 
     public void addBook(Book book) {
