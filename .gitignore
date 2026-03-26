@@ -1,3 +1,4 @@
+
 ### IntelliJ IDEA ###
 .idea/
 *.iml
@@ -10,6 +11,7 @@ out/
 ### Build ###
 target/
 build/
+**/target/
 
 ### OS ###
 .DS_Store
