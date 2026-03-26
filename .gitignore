@@ -1,5 +1,18 @@
+
+### IntelliJ IDEA ###
 .idea/
-**/target/
-*.log
-*.class
 *.iml
+out/
+
+### User temporary files ###
+*.log
+*.tmp
+
+### Build ###
+target/
+build/
+**/target/
+
+### OS ###
+.DS_Store
+Thumbs.db
