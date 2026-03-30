@@ -1,4 +1,4 @@
-package ru.senla.web.controller;
+package ru.senla.web.controller.admin;
 
 import features.customers.Customer;
 import features.customers.CustomerService;
@@ -19,12 +19,12 @@ import ru.senla.web.mapper.CustomerMapper;
 
 import java.util.List;
 @RestController
-@RequestMapping("/api/customers")
-public class CustomerController {
+@RequestMapping("/api/admin/customers")
+public class AdminCustomerController {
 
     private final CustomerService customerService;
 
-    public CustomerController(CustomerService customerService) {
+    public AdminCustomerController(CustomerService customerService) {
         this.customerService = customerService;
     }
 

@@ -67,6 +67,15 @@ public class OrderService {
         return repo.findOrdersByCustomerId(customerId);
     }
 
+    @Transactional(readOnly = true)
+    public List<Order> getOrdersByUserId(long userId) {
+        if (userId <= 0) {
+            throw new DomainException("Некорректный id пользователя: " + userId);
+        }
+
+        return repo.findOrdersByUserId(userId);
+    }
+
     @Transactional
     public Order createOrder(List<Book> books, Customer customer) {
         if (customer == null) {
@@ -100,10 +109,34 @@ public class OrderService {
     }
 
     @Transactional
-    public Order createOrder(long customerId, List<Long> bookIds) {
+    public Order createOrder(features.users.User user, long customerId, List<Long> bookIds) {
+        if (user == null || user.getId() == null || user.getId() <= 0) {
+            throw new DomainException("Пользователь не аутентифицирован.");
+        }
+
         Customer customer = customerService.getCustomerById(customerId);
         List<Book> books = bookService.getBooksByIds(bookIds);
-        return createOrder(books, customer);
+
+        Order order = new Order();
+        order.setUser(user);
+        order.setCustomer(customer);
+        order.setOrderedBooks(new ArrayList<>(books));
+        order.setStatus(OrderStatus.NEW);
+
+        double totalPrice = books.stream()
+                .mapToDouble(Book::getPrice)
+                .sum();
+        order.setTotalPrice(totalPrice);
+
+        repo.addOrder(order);
+
+        for (Book book : books) {
+            if (book != null && book.getStatus() == BookStatus.MISSING) {
+                requestService.createOrAppendRequest(book, order);
+            }
+        }
+
+        return order;
     }
 
     @Transactional

@@ -27,6 +27,10 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
         validateBooksHaveId(entity);
         entity.setCustomer(ensureManagedCustomer(entity));
 
+        if (entity.getUser() != null) {
+            entity.setUser(em.getReference(features.users.User.class, entity.getUser().getId()));
+        }
+
         List<Book> books = entity.getOrderedBooks();
         if (books == null) books = new ArrayList<>();
 
@@ -64,6 +68,19 @@ public class OrderJpaDao extends AbstractJpaDao<Order, Long> {
                         "SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.orderedBooks LEFT JOIN FETCH o.customer WHERE o.customer.id = :customerId ORDER BY o.id",
                         Order.class)
                 .setParameter("customerId", customerId)
+                .getResultList();
+    }
+
+    public List<Order> findByUserId(long userId) {
+        return em.createQuery(
+                        "select distinct o from Order o " +
+                                "left join fetch o.orderedBooks " +
+                                "left join fetch o.customer " +
+                                "where o.user.id = :userId " +
+                                "order by o.id",
+                        Order.class
+                )
+                .setParameter("userId", userId)
                 .getResultList();
     }
 

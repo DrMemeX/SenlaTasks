@@ -27,6 +27,10 @@ public class OrderRepository {
         return dao.findByCustomerId(customerId);
     }
 
+    public List<Order> findOrdersByUserId(long userId) {
+        return dao.findByUserId(userId);
+    }
+
     public void addOrder(Order order) {
         dao.create(order);
     }

@@ -1,4 +1,4 @@
-package ru.senla.web.controller;
+package ru.senla.web.controller.admin;
 
 import features.books.Book;
 import features.books.BookService;
@@ -22,13 +22,13 @@ import ru.senla.web.mapper.RequestMapper;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/requests")
-public class RequestController {
+@RequestMapping("/api/admin/requests")
+public class AdminRequestController {
 
     private final RequestService requestService;
     private final BookService bookService;
 
-    public RequestController(RequestService requestService, BookService bookService) {
+    public AdminRequestController(RequestService requestService, BookService bookService) {
         this.requestService = requestService;
         this.bookService = bookService;
     }

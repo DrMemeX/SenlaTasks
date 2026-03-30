@@ -1,4 +1,4 @@
-package ru.senla.web.controller;
+package ru.senla.web.controller.admin;
 
 import features.orders.Order;
 import features.orders.OrderService;
@@ -20,12 +20,12 @@ import ru.senla.web.mapper.OrderMapper;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/orders")
-public class OrderController {
+@RequestMapping("/api/admin/orders")
+public class AdminOrderController {
 
     private final OrderService orderService;
 
-    public OrderController(OrderService orderService) {
+    public AdminOrderController(OrderService orderService) {
         this.orderService = orderService;
     }
 
@@ -49,12 +49,6 @@ public class OrderController {
                 .map(OrderMapper::toDto)
                 .toList();
         return ResponseEntity.ok(orders);
-    }
-
-    @PostMapping
-    public ResponseEntity<Void> create(@Valid @RequestBody OrderUpsertDto dto) {
-        orderService.createOrder(dto.getCustomerId(), dto.getBookIds());
-        return ResponseEntity.status(201).build();
     }
 
     @PutMapping("/{id}")
