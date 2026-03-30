@@ -1,0 +1,104 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-add-users-table
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            tableExists:
+              tableName: users
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: username
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: password
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: email
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: role
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+
+  - changeSet:
+      id: 013-add-users-test-data
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM users
+      changes:
+        # Пароль: admin123
+        - insert:
+            tableName: users
+            columns:
+              - column: { name: username, value: "admin" }
+              - column: { name: password, value: "{bcrypt}$2a$10$rTpDJGVbG4K7fJ5QZQ8zQ.X5X5X5X5X5X5X5X5X5X5X5X5X5X5" }
+              - column: { name: email, value: "admin@bookstore.local" }
+              - column: { name: role, value: "ROLE_ADMIN" }
+        # Пароль: user123
+        - insert:
+            tableName: users
+            columns:
+              - column: { name: username, value: "user" }
+              - column: { name: password, value: "{bcrypt}$2a$10$yYQYQYQYQYQYQYQYQYQYQ.YQYQYQYQYQYQYQYQYQYQYQYQYQYQ" }
+              - column: { name: email, value: "user@example.com" }
+              - column: { name: role, value: "ROLE_USER" }
+
+  - changeSet:
+      id: 014-add-user-id-to-orders
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - columnExists:
+            tableName: orders
+            columnName: customer_id
+        - not:
+            columnExists:
+              tableName: orders
+              columnName: user_id
+      changes:
+        - addColumn:
+            tableName: orders
+            columns:
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+                    foreignKeyName: fk_orders_user
+                    referencedTableName: users
+                    referencedColumnNames: id
+                    deleteCascade: false

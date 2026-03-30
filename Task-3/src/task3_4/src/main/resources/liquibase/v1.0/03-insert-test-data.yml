@@ -1,0 +1,145 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-insert-books
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM books
+      changes:
+        - insert:
+            tableName: books
+            columns:
+              - column: { name: title, value: "Преступление и наказание" }
+              - column: { name: author, value: "Ф. Достоевский" }
+              - column: { name: price, valueNumeric: 500.0 }
+              - column: { name: status, value: "AVAILABLE" }
+              - column: { name: release_date, valueDate: "1866-01-01" }
+              - column: { name: added_date, valueDate: "2026-03-09" }
+              - column: { name: description, value: "Роман о нравственном падении и искуплении." }
+        - insert:
+            tableName: books
+            columns:
+              - column: { name: title, value: "Мастер и Маргарита" }
+              - column: { name: author, value: "М. Булгаков" }
+              - column: { name: price, valueNumeric: 600.0 }
+              - column: { name: status, value: "MISSING" }
+              - column: { name: release_date, valueDate: "1967-01-01" }
+              - column: { name: added_date, valueDate: "2026-03-09" }
+              - column: { name: description, value: "Сатирический роман о Москве 1930-х." }
+        - insert:
+            tableName: books
+            columns:
+              - column: { name: title, value: "Отцы и дети" }
+              - column: { name: author, value: "И. Тургенев" }
+              - column: { name: price, valueNumeric: 450.0 }
+              - column: { name: status, value: "AVAILABLE" }
+              - column: { name: release_date, valueDate: "1862-01-01" }
+              - column: { name: added_date, valueDate: "2026-03-09" }
+              - column: { name: description, value: "Поколенческий конфликт и нигилизм." }
+        - insert:
+            tableName: books
+            columns:
+              - column: { name: title, value: "Идиот" }
+              - column: { name: author, value: "Ф. Достоевский" }
+              - column: { name: price, valueNumeric: 480.0 }
+              - column: { name: status, value: "AVAILABLE" }
+              - column: { name: release_date, valueDate: "1869-01-01" }
+              - column: { name: added_date, valueDate: "2026-03-09" }
+              - column: { name: description, value: "Князь Мышкин и мир." }
+        - insert:
+            tableName: books
+            columns:
+              - column: { name: title, value: "Обломов" }
+              - column: { name: author, value: "И. Гончаров" }
+              - column: { name: price, valueNumeric: 520.0 }
+              - column: { name: status, value: "MISSING" }
+              - column: { name: release_date, valueDate: "1859-01-01" }
+              - column: { name: added_date, valueDate: "2026-03-09" }
+              - column: { name: description, value: "Роман о «обломовщине»." }
+
+  - changeSet:
+      id: 009-insert-customers
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM customers
+      changes:
+        - insert:
+            tableName: customers
+            columns:
+              - column: { name: name, value: "Андрей Соколов" }
+              - column: { name: phone, value: "+7 (495) 123-45-67" }
+              - column: { name: email, value: "a.sokolov@mail.ru" }
+              - column: { name: address, value: "Москва" }
+        - insert:
+            tableName: customers
+            columns:
+              - column: { name: name, value: "Екатерина Морозова" }
+              - column: { name: phone, value: "+7 (812) 987-65-43" }
+              - column: { name: email, value: "k.morozova@yandex.ru" }
+              - column: { name: address, value: "СПб" }
+
+  - changeSet:
+      id: 010-insert-orders
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM orders
+      changes:
+        - insert:
+            tableName: orders
+            columns:
+              - column: { name: customer_id, valueNumeric: 1 }
+              - column: { name: status, value: "COMPLETED" }
+              - column: { name: creation_date, valueDate: "2026-03-09" }
+              - column: { name: completion_date, valueDate: "2026-03-09" }
+              - column: { name: total_price, valueNumeric: 1430.0 }
+        - insert:
+            tableName: orders
+            columns:
+              - column: { name: customer_id, valueNumeric: 2 }
+              - column: { name: status, value: "CANCELLED" }
+              - column: { name: creation_date, valueDate: "2026-03-09" }
+              - column: { name: completion_date, valueDate: "2026-03-09" }
+              - column: { name: total_price, valueNumeric: 1120.0 }
+
+  - changeSet:
+      id: 011-insert-order_books
+      author: andrei
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM order_books
+      changes:
+        - insert:
+            tableName: order_books
+            columns:
+              - column: { name: order_id, valueNumeric: 1 }
+              - column: { name: book_id, valueNumeric: 1 }
+        - insert:
+            tableName: order_books
+            columns:
+              - column: { name: order_id, valueNumeric: 1 }
+              - column: { name: book_id, valueNumeric: 3 }
+        - insert:
+            tableName: order_books
+            columns:
+              - column: { name: order_id, valueNumeric: 1 }
+              - column: { name: book_id, valueNumeric: 4 }
+        - insert:
+            tableName: order_books
+            columns:
+              - column: { name: order_id, valueNumeric: 2 }
+              - column: { name: book_id, valueNumeric: 2 }
+        - insert:
+            tableName: order_books
+            columns:
+              - column: { name: order_id, valueNumeric: 2 }
+              - column: { name: book_id, valueNumeric: 5 }
