@@ -13,8 +13,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class BookServiceTest {
@@ -31,8 +41,8 @@ class BookServiceTest {
     @Test
     void getAllBooks_shouldReturnAllBooks() {
         List<Book> books = List.of(
-                createBook(1L, "1984", "George Orwell"),
-                createBook(2L, "Brave New World", "Aldous Huxley")
+                createBook(1L, "Преступление и наказание", "Фёдор Достоевский"),
+                createBook(2L, "Мастер и Маргарита", "Михаил Булгаков")
         );
 
         when(repo.findAllBooks()).thenReturn(books);
@@ -40,8 +50,8 @@ class BookServiceTest {
         List<Book> result = bookService.getAllBooks();
 
         assertEquals(2, result.size());
-        assertEquals("1984", result.get(0).getTitle());
-        assertEquals("Brave New World", result.get(1).getTitle());
+        assertEquals("Преступление и наказание", result.get(0).getTitle());
+        assertEquals("Мастер и Маргарита", result.get(1).getTitle());
         verify(repo).findAllBooks();
     }
 
@@ -60,8 +70,8 @@ class BookServiceTest {
     void getBooksByIds_shouldReturnBooks_whenAllIdsExist() {
         List<Long> ids = List.of(1L, 2L);
         List<Book> books = List.of(
-                createBook(1L, "1984", "George Orwell"),
-                createBook(2L, "Brave New World", "Aldous Huxley")
+                createBook(1L, "Преступление и наказание", "Фёдор Достоевский"),
+                createBook(2L, "Мастер и Маргарита", "Михаил Булгаков")
         );
 
         when(repo.findAllBooksByIds(ids)).thenReturn(books);
@@ -100,8 +110,8 @@ class BookServiceTest {
     void getBooksByIds_shouldThrowDomainException_whenSomeBooksAreMissing() {
         List<Long> ids = List.of(1L, 2L, 3L);
         List<Book> books = List.of(
-                createBook(1L, "1984", "George Orwell"),
-                createBook(3L, "Fahrenheit 451", "Ray Bradbury")
+                createBook(1L, "Преступление и наказание", "Фёдор Достоевский"),
+                createBook(3L, "Отцы и дети", "Иван Тургенев")
         );
 
         when(repo.findAllBooksByIds(ids)).thenReturn(books);
@@ -117,7 +127,7 @@ class BookServiceTest {
 
     @Test
     void getBookById_shouldReturnBook_whenBookExists() {
-        Book book = createBook(1L, "1984", "George Orwell");
+        Book book = createBook(1L, "Преступление и наказание", "Фёдор Достоевский");
 
         when(repo.findBookById(1L)).thenReturn(book);
 
@@ -125,7 +135,7 @@ class BookServiceTest {
 
         assertNotNull(result);
         assertEquals(1L, result.getId());
-        assertEquals("1984", result.getTitle());
+        assertEquals("Преступление и наказание", result.getTitle());
         verify(repo).findBookById(1L);
     }
 
@@ -140,15 +150,15 @@ class BookServiceTest {
 
     @Test
     void getBookByTitle_shouldReturnBook_whenBookExists() {
-        Book book = createBook(1L, "1984", "George Orwell");
+        Book book = createBook(1L, "Преступление и наказание", "Фёдор Достоевский");
 
-        when(repo.findBookByTitle("1984")).thenReturn(book);
+        when(repo.findBookByTitle("Преступление и наказание")).thenReturn(book);
 
-        Book result = bookService.getBookByTitle("1984");
+        Book result = bookService.getBookByTitle("Преступление и наказание");
 
         assertNotNull(result);
-        assertEquals("1984", result.getTitle());
-        verify(repo).findBookByTitle("1984");
+        assertEquals("Преступление и наказание", result.getTitle());
+        verify(repo).findBookByTitle("Преступление и наказание");
     }
 
     @Test
@@ -164,36 +174,37 @@ class BookServiceTest {
 
     @Test
     void getBookByTitle_shouldThrowDomainException_whenBookDoesNotExist() {
-        when(repo.findBookByTitle("Unknown")).thenReturn(null);
+        when(repo.findBookByTitle("Неизвестная книга")).thenReturn(null);
 
         DomainException ex = assertThrows(
                 DomainException.class,
-                () -> bookService.getBookByTitle("Unknown")
+                () -> bookService.getBookByTitle("Неизвестная книга")
         );
 
-        assertEquals("Книга с названием \"Unknown\" не найдена.", ex.getMessage());
-        verify(repo).findBookByTitle("Unknown");
+        assertEquals("Книга с названием \"Неизвестная книга\" не найдена.", ex.getMessage());
+        verify(repo).findBookByTitle("Неизвестная книга");
     }
 
     @Test
     void getBookByTitleAndAuthor_shouldReturnBook_whenBookExists() {
-        Book book = createBook(1L, "1984", "George Orwell");
+        Book book = createBook(1L, "Преступление и наказание", "Фёдор Достоевский");
 
-        when(repo.findBookByTitleAndAuthor("1984", "George Orwell")).thenReturn(book);
+        when(repo.findBookByTitleAndAuthor("Преступление и наказание", "Фёдор Достоевский"))
+                .thenReturn(book);
 
-        Book result = bookService.getBookByTitleAndAuthor("1984", "George Orwell");
+        Book result = bookService.getBookByTitleAndAuthor("Преступление и наказание", "Фёдор Достоевский");
 
         assertNotNull(result);
-        assertEquals("1984", result.getTitle());
-        assertEquals("George Orwell", result.getAuthor());
-        verify(repo).findBookByTitleAndAuthor("1984", "George Orwell");
+        assertEquals("Преступление и наказание", result.getTitle());
+        assertEquals("Фёдор Достоевский", result.getAuthor());
+        verify(repo).findBookByTitleAndAuthor("Преступление и наказание", "Фёдор Достоевский");
     }
 
     @Test
     void getBookByTitleAndAuthor_shouldThrowDomainException_whenTitleIsNull() {
         DomainException ex = assertThrows(
                 DomainException.class,
-                () -> bookService.getBookByTitleAndAuthor(null, "George Orwell")
+                () -> bookService.getBookByTitleAndAuthor(null, "Фёдор Достоевский")
         );
 
         assertEquals("Ошибка: title=null", ex.getMessage());
@@ -204,7 +215,7 @@ class BookServiceTest {
     void getBookByTitleAndAuthor_shouldThrowDomainException_whenAuthorIsNull() {
         DomainException ex = assertThrows(
                 DomainException.class,
-                () -> bookService.getBookByTitleAndAuthor("1984", null)
+                () -> bookService.getBookByTitleAndAuthor("Преступление и наказание", null)
         );
 
         assertEquals("Ошибка: author=null", ex.getMessage());
@@ -213,20 +224,24 @@ class BookServiceTest {
 
     @Test
     void getBookByTitleAndAuthor_shouldThrowDomainException_whenBookDoesNotExist() {
-        when(repo.findBookByTitleAndAuthor("1984", "Unknown")).thenReturn(null);
+        when(repo.findBookByTitleAndAuthor("Преступление и наказание", "Неизвестный автор"))
+                .thenReturn(null);
 
         DomainException ex = assertThrows(
                 DomainException.class,
-                () -> bookService.getBookByTitleAndAuthor("1984", "Unknown")
+                () -> bookService.getBookByTitleAndAuthor("Преступление и наказание", "Неизвестный автор")
         );
 
-        assertEquals("Книга \"1984\" автора \"Unknown\" не найдена.", ex.getMessage());
-        verify(repo).findBookByTitleAndAuthor("1984", "Unknown");
+        assertEquals(
+                "Книга \"Преступление и наказание\" автора \"Неизвестный автор\" не найдена.",
+                ex.getMessage()
+        );
+        verify(repo).findBookByTitleAndAuthor("Преступление и наказание", "Неизвестный автор");
     }
 
     @Test
     void addBook_shouldAddBookAndFulfillRequest() {
-        Book book = createBook(0L, "1984", "George Orwell");
+        Book book = createBook(0L, "Преступление и наказание", "Фёдор Достоевский");
 
         doNothing().when(repo).addBook(book);
         doNothing().when(requestService).fulfillRequest(book);
@@ -251,10 +266,10 @@ class BookServiceTest {
 
     @Test
     void addBook_shouldStillSucceed_whenFulfillRequestThrowsException() {
-        Book book = createBook(0L, "1984", "George Orwell");
+        Book book = createBook(0L, "Преступление и наказание", "Фёдор Достоевский");
 
         doNothing().when(repo).addBook(book);
-        doThrow(new RuntimeException("request error")).when(requestService).fulfillRequest(book);
+        doThrow(new RuntimeException("Ошибка обработки запроса")).when(requestService).fulfillRequest(book);
 
         assertDoesNotThrow(() -> bookService.addBook(book));
 
@@ -264,29 +279,29 @@ class BookServiceTest {
 
     @Test
     void updateBook_shouldUpdateExistingBook() {
-        Book existing = createBook(1L, "Old Title", "Old Author");
+        Book existing = createBook(1L, "Старое название", "Старый автор");
         Book incoming = new Book(
                 1L,
-                "New Title",
-                "New Author",
+                "Новое название",
+                "Новый автор",
                 999.99,
                 BookStatus.AVAILABLE,
                 LocalDate.of(2020, 1, 1),
                 LocalDate.of(2024, 1, 1),
-                "Updated description"
+                "Обновлённое описание"
         );
 
         when(repo.findBookById(1L)).thenReturn(existing);
 
         assertDoesNotThrow(() -> bookService.updateBook(incoming));
 
-        assertEquals("New Title", existing.getTitle());
-        assertEquals("New Author", existing.getAuthor());
+        assertEquals("Новое название", existing.getTitle());
+        assertEquals("Новый автор", existing.getAuthor());
         assertEquals(999.99, existing.getPrice());
         assertEquals(BookStatus.AVAILABLE, existing.getStatus());
         assertEquals(LocalDate.of(2020, 1, 1), existing.getReleaseDate());
         assertEquals(LocalDate.of(2024, 1, 1), existing.getAddedDate());
-        assertEquals("Updated description", existing.getDescription());
+        assertEquals("Обновлённое описание", existing.getDescription());
 
         verify(repo).findBookById(1L);
         verify(repo).updateBook(existing);
@@ -306,7 +321,7 @@ class BookServiceTest {
 
     @Test
     void updateBook_shouldThrowDomainException_whenBookIdIsZero() {
-        Book incoming = createBook(0L, "1984", "George Orwell");
+        Book incoming = createBook(0L, "Преступление и наказание", "Фёдор Достоевский");
 
         DomainException ex = assertThrows(
                 DomainException.class,
@@ -320,7 +335,7 @@ class BookServiceTest {
 
     @Test
     void updateBook_shouldThrowBookNotFoundException_whenBookDoesNotExist() {
-        Book incoming = createBook(10L, "1984", "George Orwell");
+        Book incoming = createBook(10L, "Преступление и наказание", "Фёдор Достоевский");
 
         when(repo.findBookById(10L)).thenReturn(null);
 
@@ -357,7 +372,7 @@ class BookServiceTest {
                 BookStatus.AVAILABLE,
                 LocalDate.of(2020, 1, 1),
                 LocalDate.of(2024, 1, 1),
-                "Description"
+                "Описание книги"
         );
     }
 }

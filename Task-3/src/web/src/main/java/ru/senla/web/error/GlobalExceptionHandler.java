@@ -33,6 +33,24 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), req);
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ApiErrorDto> handleResponseStatus(
+            org.springframework.web.server.ResponseStatusException ex,
+            HttpServletRequest req
+    ) {
+        int status = ex.getStatusCode().value();
+        String reason = ex.getReason() != null ? ex.getReason() : ex.getMessage();
+
+        ApiErrorDto body = new ApiErrorDto(
+                status,
+                org.springframework.http.HttpStatus.valueOf(status).getReasonPhrase(),
+                reason,
+                req.getRequestURI()
+        );
+
+        return ResponseEntity.status(status).body(body);
+    }
+
     // 400
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ApiErrorDto> handleDomain(DomainException ex, HttpServletRequest req) {
